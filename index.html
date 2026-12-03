@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <script>window.__ncErrors = 0; window.addEventListener('error', function () { window.__ncErrors += 1; });</script>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+        <meta name="theme-color" content="#05060f">
+        <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+        <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+        <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+        <title>Neon Bastion</title>
+        <meta name="robots" content="noindex">
+        <meta name="description" content="Estrategia en tiempo real contra un bot, con un mapa nuevo cada día, igual para todos. Gratis en el navegador, sin registro, y comparte tu resultado.">
+        <!-- Every copy of the game points to the portal as the one address to share and to index. -->
+        <style>
+            html, body {
+                width: 100%; height: 100%;
+                margin: 0; padding: 0;
+                overflow: hidden;
+                background: #05060f;
+                color: #b0b0c0;
+                font: 13px Arial, sans-serif;
+            }
+            body {
+                touch-action: none;
+                -webkit-user-select: none; user-select: none;
+                -webkit-touch-callout: none;
+                -webkit-tap-highlight-color: transparent;
+            }
+            #stage {
+                position: relative;
+                margin: 0 auto;
+                padding-top: env(safe-area-inset-top);
+                line-height: 0;
+            }
+            #gameCanvas { display: block; width: 100%; height: auto; touch-action: none; cursor: pointer; }
+            body[data-state="title"] #gameCanvas, body[data-state="over"] #gameCanvas, body[data-state="paused"] #gameCanvas { cursor: pointer; }
+            /* Pause button on the corner of the game: the phone's "Esc". Only while a run is on or paused. */
+            #pauseBtn {
+                display: none;
+                position: absolute; top: 6px; right: 6px;
+                width: 40px; height: 40px;
+                border-radius: 8px;
+                border: 2px solid rgba(255, 255, 255, 0.55);
+                background: rgba(0, 0, 0, 0.45);
+                color: #ffffff;
+                font: bold 14px Arial, sans-serif; line-height: 1;
+                touch-action: none;
+                cursor: pointer;
+            }
+            #pauseBtn::before { content: '\275A\275A'; }
+            body[data-state="paused"] #pauseBtn::before { content: '\25B6'; }
+            body[data-state="play"] #pauseBtn, body[data-state="serve"] #pauseBtn, body[data-state="paused"] #pauseBtn { display: block; }
+            body.in-portal #pauseBtn { display: none !important; }      /* the portal has its own pause button */
+            /* Sound on/off (effects and music), always at hand: under the pause button (alone in the portal). */
+            #soundBtn {
+                position: absolute; top: 52px; right: 6px; width: 40px; height: 40px; border-radius: 8px;
+                border: 2px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.45); color: #ffffff;
+                font: 18px Arial, sans-serif; line-height: 1; padding: 0; touch-action: none; cursor: pointer;
+            }
+            #soundBtn.off { border-color: rgba(255, 90, 106, 0.8); }
+            body[data-state="title"] #soundBtn, body[data-state="over"] #soundBtn, body.in-portal #soundBtn { top: 6px; }
+            /* Verified daily ranking (JOHN-427): the trophy at the top left outside battles, the panel over the game. */
+            #boardBtn {
+                position: absolute; top: 52px; left: 6px; width: 40px; height: 40px; border-radius: 8px; display: none;
+                border: 2px solid rgba(255, 220, 60, 0.7); background: rgba(0, 0, 0, 0.45); color: #ffffff;
+                font: 18px Arial, sans-serif; line-height: 1; padding: 0; cursor: pointer;
+            }
+            body[data-state="title"] #boardBtn, body[data-state="over"] #boardBtn { display: block; }
+            #board {
+                position: absolute; top: 98px; left: 6%; right: 6%; max-height: calc(100% - 110px); overflow-y: auto; z-index: 5;
+                background: rgba(8, 6, 24, 0.95); border: 2px solid rgba(255, 220, 60, 0.6); border-radius: 12px;
+                color: #e8e8f8; font: 14px Arial, sans-serif; padding: 10px 12px; box-sizing: border-box; text-align: left;
+            }
+            #board[hidden] { display: none; }
+            #board .bh { display: flex; justify-content: space-between; align-items: center; font-size: 15px; }
+            #board .bh button { background: none; border: 0; color: #fff; font-size: 18px; cursor: pointer; }
+            #boardTabs { display: flex; gap: 6px; margin: 8px 0; }
+            #boardTabs button { flex: 1; padding: 6px 0; border-radius: 6px; border: 1px solid rgba(255,255,255,0.35); background: transparent; color: #ddd; cursor: pointer; }
+            #boardTabs button.on { background: rgba(255, 220, 60, 0.25); border-color: #ffdc3c; color: #fff; }
+            #boardList { margin: 4px 0; padding-left: 28px; }
+            #boardList li { padding: 3px 0; }
+            #boardList li span { display: inline-block; }
+            #boardList .bn { width: 52px; font-weight: bold; letter-spacing: 1px; }
+            #boardList .bs { width: 96px; text-align: right; }
+            #boardList .bt { width: 54px; text-align: right; color: #aab; }
+            #boardList li.me { color: #ffdc3c; }
+            #boardNote { min-height: 1em; color: #bbc; margin: 6px 0; }
+            #boardName input { width: 60px; text-transform: uppercase; font: bold 16px Arial; letter-spacing: 2px; text-align: center;
+                               background: #000; color: #ffdc3c; border: 1px solid #ffdc3c; border-radius: 4px; padding: 2px; }
+            #board .bhow { font-size: 12px; color: #99a; margin: 8px 0 0; }
+            #info {
+                max-width: 520px;
+                margin: 0 auto;
+                padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+                box-sizing: border-box;
+                text-align: center;
+                line-height: 1.4;
+            }
+            #info p { margin: 2px 0; }
+            /* A wide window (the portal on a computer): the help goes beside the game, so the game gets the full height. */
+            body.wide { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 20px; }
+            body.wide #stage { margin: 0; }
+            body.wide #info { max-width: 240px; margin: 0; text-align: left; }
+            #info a { color: #00f0ff; }
+            .touch-only { display: none; }
+            body.touch .touch-only { display: block; }
+            body.touch .desktop-only { display: none; }
+            body.touch #howto { display: none; }
+
+            /* Game-over screen: result, share button and one recommended game. */
+            #gameover {
+                position: fixed; left: 0; top: 0; right: 0; bottom: 0;
+                z-index: 20;
+                display: flex; justify-content: center; align-items: center;
+                padding: 12px;
+                box-sizing: border-box;
+                background: rgba(0, 0, 0, 0.72);
+                overflow-y: auto;
+                touch-action: pan-y;
+                line-height: normal;
+            }
+            #gameover[hidden] { display: none; }
+            #gameover .card {
+                width: 100%; max-width: 340px;
+                margin: auto;
+                padding: 16px;
+                box-sizing: border-box;
+                border: 2px solid #00f0ff;
+                border-radius: 14px;
+                background: #05060f;
+                box-shadow: 0 0 18px rgba(0, 240, 255, 0.45);
+                color: #ffffff;
+                text-align: center;
+                font-family: Arial, sans-serif;
+            }
+            #gameover h2 { margin: 0 0 4px; font-size: 16px; font-weight: normal; color: #00f0ff; }
+            #goScore { margin: 0; font-size: 46px; font-weight: bold; line-height: 1.1; }
+            #goScore + small { color: #b0b0c0; }
+            #goOutcome { margin: 6px 0 0; font-size: 24px; font-weight: bold; }
+            #goJoke { margin: 2px 0 8px; font-size: 14px; color: #e8e8f0; font-style: italic; }
+            #gameover.outcome-win .card { border-color: #00ff9c; box-shadow: 0 0 22px rgba(0, 255, 156, 0.55); }
+            #gameover.outcome-win #goOutcome { color: #00ff9c; }
+            #gameover.outcome-tie .card { border-color: #ffdc3c; box-shadow: 0 0 22px rgba(255, 220, 60, 0.5); }
+            #gameover.outcome-tie #goOutcome { color: #ffdc3c; }
+            #gameover.outcome-lose .card { border-color: #ff00c8; box-shadow: 0 0 22px rgba(255, 0, 200, 0.5); }
+            #gameover.outcome-lose #goOutcome { color: #ff00c8; }
+            #goMeta, #goBest { margin: 6px 0; font-size: 13px; color: #b0b0c0; }
+            #goRow { margin: 6px 0; font-size: 20px; letter-spacing: 2px; }
+            #gameover button, #gameover a.button {
+                display: block; width: 100%;
+                margin: 8px 0 0; padding: 12px;
+                box-sizing: border-box;
+                border-radius: 10px;
+                border: 2px solid #00f0ff;
+                background: rgba(0, 240, 255, 0.10);
+                color: #00f0ff;
+                font: bold 16px Arial, sans-serif;
+                text-decoration: none;
+                cursor: pointer;
+            }
+            #gameover button.primary {
+                border-color: #ff00c8;
+                background: #ff00c8;
+                color: #05060f;
+                box-shadow: 0 0 14px rgba(255, 0, 200, 0.6);
+                font-size: 18px;
+            }
+            #goText {
+                width: 100%; height: 86px; margin-top: 8px;
+                box-sizing: border-box;
+                border: 1px solid #334; border-radius: 8px;
+                background: #0b0d1a; color: #ffffff;
+                font: 13px Arial, sans-serif;
+                resize: none;
+                -webkit-user-select: text; user-select: text;
+            }
+            /* Who builds the game (JOHN-427): one quiet link to the case on the portfolio. */
+            #goMaker {
+                display: block; margin-top: 12px; padding: 10px 12px; text-align: left; text-decoration: none;
+                border: 1px solid #2a3350; border-radius: 10px; background: rgba(0, 240, 255, 0.05);
+                color: #c8cbe0; font-size: 13px; line-height: 1.4;
+            }
+            #goMaker b { color: #fff; }
+            #goMaker .how { display: block; margin-top: 4px; color: #00f0ff; font-weight: bold; }
+            #goMaker:hover, #goMaker:focus-visible { border-color: #00f0ff; }
+            #makerLine a { color: #b0b0c0; }
+            #goLinks { margin-top: 12px; padding-top: 10px; border-top: 1px solid #223; }
+            #goLinks small { display: block; color: #b0b0c0; font-size: 12px; }
+            #goRec {
+                display: flex; align-items: center; gap: 10px;
+                margin-top: 6px; padding: 10px;
+                border: 2px solid #00ff9c; border-radius: 10px;
+                background: rgba(0, 255, 156, 0.08);
+                color: #ffffff; text-decoration: none; text-align: left;
+            }
+            #goRecEmoji { font-size: 30px; }
+            #goRecTitle { display: block; font-weight: bold; color: #00ff9c; }
+            #goRecHook { display: block; font-size: 12px; color: #b0b0c0; }
+            #goMore { display: block; margin-top: 10px; font-size: 13px; color: #00f0ff; }
+        </style>
+    </head>
+    <body>
+        <div id="stage">
+            <canvas id="gameCanvas" width="400" height="640"></canvas>
+            <button type="button" id="pauseBtn" aria-label="Pausa"></button>
+            <button type="button" id="soundBtn" aria-label="Sonido"></button>
+        </div>
+        <div id="info">
+            <p id="howto" class="desktop-only" data-i18n="info.desktop">Compra unidades abajo y haz clic en el mapa para mandarlas.</p>
+            <p><a id="todayLink" href="#" hidden data-i18n="info.today">jugar la batalla de hoy</a><span id="todaySep" hidden> | </span><a id="muteLink" href="#" data-i18n="info.mute">silenciar</a> |
+                <a id="portalLink" href="https://games.johnandrestrujillo.com/play" data-i18n="info.portal">más juegos</a></p>
+            <p id="makerLine"><a id="makerLink" target="_blank" rel="noopener" data-i18n="maker.by">por John Trujillo ↗</a></p>
+        </div>
+        <div id="gameover" hidden role="dialog" aria-modal="true" aria-labelledby="goTitle">
+            <div class="card">
+                <div id="goFx" hidden aria-hidden="true"></div>
+                <h2 id="goTitle"></h2>
+                <p id="goOutcome" hidden></p>
+                <p id="goJoke" hidden></p>
+                <p id="goScore"></p><small data-i18n="over.points">puntos</small>
+                <div><p id="goRow"></p><p id="goMeta"></p></div>
+                <p id="goBest"></p>
+                <div class="actions">
+                    <button type="button" id="goShare" class="primary" data-i18n="over.share">Compartir resultado</button>
+                    <button type="button" id="goAgain" data-i18n="over.again">Jugar de nuevo</button>
+                </div>
+                <a id="goMaker" target="_blank" rel="noopener">
+                    <span><b data-i18n="maker.name">Hecho por John Trujillo,</b> <span data-i18n="maker.what"></span></span>
+                    <span class="how" data-i18n="maker.how">Cómo lo construí →</span>
+                </a>
+                <div id="goFallback" hidden>
+                    <textarea id="goText" readonly aria-label="Resultado"></textarea>
+                    <a id="goWhatsapp" class="button" target="_blank" rel="noopener" data-i18n="over.whatsapp">Enviar por WhatsApp</a>
+                    <button type="button" id="goCopy" data-i18n="over.copy">Copiar texto</button>
+                </div>
+                <div id="goLinks">
+                    <small data-i18n="over.try">Prueba también</small>
+                    <a id="goRec" target="_top">
+                        <span id="goRecEmoji"></span>
+                        <span><span id="goRecTitle"></span><span id="goRecHook"></span></span>
+                    </a>
+                    <a id="goMore" target="_top"></a>
+                </div>
+            </div>
+        </div>
+
+        <script src="js/i18n.js?v=20261202proto1"></script>
+        <script>window.NeonStageConfig = { game: 'neon-bastion', play: ['play'], over: ['over', 'ending'],
+            muted: function () { return !!(window.game && game.sound && game.sound.mute); } };</script>
+        <script src="js/neon-stage.js?v=20261202proto1"></script>
+        <script src="js/neon-fx.js?v=20261202proto1"></script>
+        <script src="js/daily.js?v=20261202proto1"></script>
+        <script src="js/bastion.js?v=0.5"></script>
+        <script>
+        (function () {
+            'use strict';
+            NeonI18n.apply();
+            document.title = 'Neon Bastion';
+            var howto = document.getElementById('howto');
+            if (howto) { howto.textContent = NeonI18n.lang === 'es' ? 'Toca una casilla libre para ver la torre y tócala otra vez para construir. Toca una torre para mejorarla, elegir su objetivo o venderla. Toca el camino para mover a Vega; sus poderes (Empuje, Nova, Desvío) gastan la barra de poder. Teclas: 1-4 torre · Espacio construye o llama la oleada · U mejora · T objetivo · X vende · W Empuje · Q Nova · E Desvío · F velocidad · P pausa.' : 'Tap a free cell to preview a tower, tap it again to build. Tap a tower to upgrade it, pick its target or sell it. Tap the path to move Vega; her skills (Push, Nova, Detour) spend the power bar. Keys: 1-4 tower · Space builds or calls the wave · U upgrade · T target · X sell · W Push · Q Nova · E Detour · F speed · P pause.'; }
+            document.getElementById('portalLink').href = NeonDaily.withUtm(NeonDaily.CONFIG.portal + '/play', 'game', 'footer');
+            NeonDaily.trackArrival();
+            if (NeonDaily.sharedDay) {          // playing a shared battle of another day: offer today's
+                document.getElementById('todayLink').hidden = false;
+                document.getElementById('todaySep').hidden = false;
+            }
+            document.getElementById('todayLink').addEventListener('click', function (e) { e.preventDefault(); NeonDaily.playToday(); });
+
+            var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+            if (touch) { document.body.classList.add('touch'); }
+            if (NeonDaily.embedded && window.PortalSDK) { document.body.classList.add('in-portal'); }
+
+            var stage = document.getElementById('stage'), canvas = document.getElementById('gameCanvas');
+            var info = document.getElementById('info');
+
+            //  The game is 400 x 640: as large as the screen allows, leaving room for the links under it, or beside it
+            //  when the window is wide (the portal on a computer gave the game only ~290 px of width with the links under it).
+            function fit() {
+                var full = (window.innerHeight - 8) * 400 / 640;
+                var wide = window.innerWidth > window.innerHeight && window.innerWidth - full >= 280;
+                document.body.classList.toggle('wide', wide);
+                var w = wide ? Math.min(full, window.innerWidth - 280, 560)
+                             : Math.min(window.innerWidth, (window.innerHeight - info.offsetHeight - 4) * 400 / 640, 560);
+                stage.style.width = Math.floor(w) + 'px';
+                //  The sound and pause buttons sit over the HUD's right corner: keep the energy clear of them (52 px).
+                if (window.game) { window.game.hudPad = Math.max(56, Math.ceil(52 * 400 / w)); }
+            }
+            fit();
+
+            var game = new NeonBastion.Game(canvas);
+            game.touch = touch;
+            window.game = game;
+            fit();
+            game.start();
+            window.addEventListener('resize', function () { fit(); game.resize(); });
+
+            //  Keyboard.
+            window.addEventListener('keydown', function (e) {
+                if (e.target && e.target.tagName === 'INPUT') { return; }       // typing initials in the ranking
+                var k = e.keyCode;
+                if (k === 37 || k === 39 || k === 32 || k === 38 || k === 40) { e.preventDefault(); }
+                if (e.ctrlKey || e.metaKey || e.altKey) { return; }
+                if (e.repeat && (k === 32 || k === 27 || k === 80 || k === 66 || k === 77)) { return; }
+                game.keyDown(k);
+            });
+            window.addEventListener('keyup', function (e) { game.keyUp(e.keyCode); });
+
+            //  Pointer: a tap starts, resumes, sends the selected group, or presses a button of the command bar.
+            function ignored(target) { return target.closest && target.closest('#gameover, #info a, #pauseBtn, #soundBtn'); }
+            window.addEventListener('pointerdown', function (e) {
+                if (ignored(e.target)) { return; }
+                if (e.pointerType === 'mouse' && e.button !== 0) { return; }
+                if (e.target !== canvas && game.state === 'play') { return; }      // in a battle only taps on the map count
+                var pt = game.fieldPoint(e.clientX, e.clientY);
+                game.tap(pt.x, pt.y);
+            });
+
+            //  Pause: the corner button, and by itself when the page goes to the background.
+            var pauseBtn = document.getElementById('pauseBtn');
+            pauseBtn.setAttribute('aria-label', NeonI18n.t('pad.pause'));
+            pauseBtn.addEventListener('pointerdown', function (e) {
+                e.preventDefault(); e.stopPropagation();
+                game.requestPause(!game.paused);
+            });
+            document.addEventListener('visibilitychange', function () { if (document.hidden) { game.requestPause(true); } });
+
+            //  Sound.
+            //  One switch for effects and music (neon-stage follows game.sound.mute): the corner button, M, the pause menu, the link.
+            var muteLink = document.getElementById('muteLink'), soundBtn = document.getElementById('soundBtn');
+            function muteText() {
+                var off = game.sound.mute;
+                muteLink.textContent = NeonI18n.t(off ? 'info.unmute' : 'info.mute');
+                soundBtn.textContent = off ? '\uD83D\uDD07' : '\uD83D\uDD0A';
+                soundBtn.classList.toggle('off', off);
+                soundBtn.setAttribute('aria-label', NeonI18n.t(off ? 'info.unmute' : 'info.mute'));
+                soundBtn.title = NeonI18n.t(off ? 'info.unmute' : 'info.mute') + ' (M)';
+            }
+            muteText();
+            game.onSound = muteText;
+            muteLink.addEventListener('click', function (e) { e.preventDefault(); game.toggleSound(); });
+            soundBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); game.toggleSound(); });
+        })();
+        </script>
+    </body>
+</html>
