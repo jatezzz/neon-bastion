@@ -1,14 +1,15 @@
 # Neon Bastion
 
-**Tower defense para el teléfono, en desarrollo (v0.5).** Juego de navegador en JavaScript puro, sin frameworks ni paso
+**Tower defense para el teléfono, en desarrollo (v0.6).** Juego de navegador en JavaScript puro, sin frameworks ni paso
 de compilación. Parte de la familia Neon de [games.johnandrestrujillo.com](https://games.johnandrestrujillo.com/play).
 
 - **Probar:** https://jatezzz.github.io/neon-bastion/
 
 ## La historia
 
-Lumen es una ciudad hecha de luz. Todo lo que su gente vivió se guarda en el Núcleo. Nul nació para limpiar lo que
-sobraba; un día decidió que sobraba todo, y ahora manda a sus Borrados a apagar la memoria, sector por sector.
+Lumen es una ciudad hecha de luz. Todo lo que su gente vivió se guarda en el Núcleo. Nul era el limpiador de Lumen:
+borraba los recuerdos que dolían, y cada uno se quedaba en él. Ahora carga con todo el dolor de la ciudad y quiere
+ahorrárselo a todos. Nunca lastima a nadie: solo apaga lo que recuerdan, sector por sector, con mucha cortesía.
 Tú eres Vega, la última centinela: levantas balizas, corres a donde haga falta y salvas los 12 sectores.
 
 ## Cómo se juega
@@ -17,6 +18,8 @@ Tú eres Vega, la última centinela: levantas balizas, corres a donde haga falta
 - Toca una torre para mejorarla (3 niveles), venderla o elegir a quién dispara: primero, último, más fuerte o grupo.
 - El rayo del Pulso atraviesa toda la fila y la bala del Cañón golpea lo que cruza antes de explotar.
 - Toca el camino para mandar a Vega. Con su barra de poder usa Empuje (3 casillas atrás), Nova (golpe en área) y Desvío (6 casillas atrás por 5 s).
+- Desde el sector 9, Nul te lee: los Borrados resisten un 40 % a la torre que más daño hizo. Empuje y Desvío lo
+  confunden, así que a quien mueve Vega se le olvida esa defensa.
 - Cada día hay un camino nuevo, igual para todos.
 
 *English: a tower defense for the phone, work in progress. Plain JavaScript, no build step.*

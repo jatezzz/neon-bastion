@@ -29,6 +29,9 @@
         arc:    { cost: 110, range: 100, dmg: 24, rate: 0.95, jumps: 3, jumpR: 62, falloff: 0.7, color: '#c88cff' }
     };
     var ORDER = ['pulse', 'cannon', 'frost', 'arc'];
+    //  Nul reads you: from sector 9 its Erased take 40 % less from the kind of tower that has done the most damage so far.
+    //  Vega breaks the read by improvising: whoever her Push or Detour moves forgets it.
+    var READ_FROM = 9, READ_RES = 0.6;
     var LVL_DMG = [1, 1.6, 2.4], LVL_RANGE = [1, 1.08, 1.16], MAX_LVL = 3, SELL = 0.6;
     var ENEMIES = {
         grunt:  { hp: 34,   speed: 38, armor: 0, reward: 3,  r: 9,  cost: 3, gap: 0.42, lives: 1 },
@@ -49,7 +52,7 @@
     var CYAN = '#00f0ff', MAGENTA = '#ff00c8', GOLD = '#ffdc3c', GREEN = '#00ff9c';
     var FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 
-    var VERSION = 'v0.5';
+    var VERSION = 'v0.6';
     var HUD_E = { x: 30, y: 33 };          // where the energy counter is: rewards fly there
     var I = window.NeonI18n, D = window.NeonDaily;
 
@@ -62,9 +65,14 @@
               noPower: 'Falta poder', onPath: 'Vega debe estar en el camino', waveBtn: '▶ Oleada {n}', waveIn: '{s} s · +{b}',
               tag: 'Nul quiere borrar la ciudad. Tú eres Vega.', skip: 'toca para seguir',
               s1: 'Lumen es una ciudad hecha de luz. Todo lo que su gente vivió se guarda en el Núcleo.',
-              s2: 'Nul nació para limpiar lo que sobraba. Un día decidió que sobraba todo, y ahora manda a sus Borrados a apagar la memoria, sector por sector.',
+              s2: 'Nul era el limpiador de Lumen: borraba los recuerdos que dolían, y cada uno se quedaba en él. Ahora carga con todo el dolor de la ciudad y quiere ahorrárselo a todos. Nunca lastima a nadie: solo apaga lo que recuerdan.',
               s3: 'Tú eres Vega, la última centinela. Levanta balizas, corre a donde haga falta y salva los 12 sectores. Si el Núcleo cae, nadie recordará que Lumen existió.',
-              b4: 'Nul: «Un sector menos que ordenar.»', b8: 'Nul: «Recordar duele, centinela. Yo lo arreglo.»', b12: 'Nul: «Basta. Lo borraré yo mismo.»',
+              b4: 'Nul: «Perdón por la molestia. Solo vengo por lo que duele.»', b8: 'Nul: «Te estuve mirando, Vega. Ya sé cómo peleas.»', b12: 'Nul: «Puedo borrar que estás sola. ¿No quieres descansar?»',
+              v12: 'Vega: «Mi soledad también es Lumen. No te la doy.»', v9: 'Vega: «Si me lee, improviso: Empuje y Desvío.»', read: 'Nul te leyó: {t} −40 %',
+              n1: 'Nul: «Ese sector guardaba cumpleaños. Ya no duelen.»', n2: 'Nul: «Perdón. Ya terminé con esa calle.»', n3: 'Nul: «Una canción menos. Nadie la va a extrañar.»',
+              n4: 'Nul: «¿Ves? Nadie gritó. Olvidar no duele.»', n5: 'Nul: «Ahí vivía una despedida. Ya no pesa.»', n6: 'Nul: «Gracias por dejarme pasar, centinela.»',
+              n7: 'Nul: «Me llevé ese invierno. Era muy largo.»', n8: 'Nul: «Disculpa. Sé que esa era tuya.»', n9: 'Nul: «Cada luz que apago descansa.»', n10: 'Nul: «Un recuerdo menos que cargar. De nada.»',
+              nWin: 'Nul: «Entonces recuerden… también por mí.»', nLose: 'Nul: «Listo. Ya nadie sufre. Ni siquiera tú.»',
               v1: 'Vega: «Mientras yo siga en pie, Lumen recuerda.»', g1: 'Toca una casilla junto al camino',
               g2: 'Toca otra vez para construir', g3: 'Llama la primera oleada', g4: 'Toca una torre para mejorarla', daily: 'Reto del día #{n} · {date}',
               start: 'Toca para empezar en {l}', paused: 'Pausa', resume: 'Toca para seguir', giveUp: 'Rendirse', leak: '-{n}', sub: 'Salva los 12 sectores de Lumen.' },
@@ -76,9 +84,14 @@
               noPower: 'Not enough power', onPath: 'Vega must be on the path', waveBtn: '▶ Wave {n}', waveIn: '{s} s · +{b}',
               tag: 'Nul wants to erase the city. You are Vega.', skip: 'tap to continue',
               s1: 'Lumen is a city made of light. Everything its people lived is kept in the Core.',
-              s2: 'Nul was made to clean up what was left over. One day it decided everything was left over, and now it sends its Erased to switch off the memory, sector by sector.',
+              s2: 'Nul was the cleaner of Lumen: it erased the memories that hurt, and each one stayed inside it. Now it carries all the pain of the city and wants to spare everyone. It never hurts anyone: it only switches off what they remember.',
               s3: 'You are Vega, the last sentinel. Raise beacons, run where you are needed and save all 12 sectors. If the Core falls, nobody will remember Lumen existed.',
-              b4: 'Nul: "One less sector to tidy up."', b8: 'Nul: "Remembering hurts, sentinel. I fix that."', b12: 'Nul: "Enough. I will erase it myself."',
+              b4: 'Nul: "Sorry to intrude. I only came for what hurts."', b8: 'Nul: "I have been watching you, Vega. I know how you fight."', b12: 'Nul: "I can erase that you are alone. Wouldn\'t you rest?"',
+              v12: 'Vega: "My loneliness is Lumen too. You can\'t have it."', v9: 'Vega: "If it reads me, I improvise: Push and Detour."', read: 'Nul read you: {t} −40%',
+              n1: 'Nul: "That sector kept birthdays. They don\'t hurt now."', n2: 'Nul: "Sorry. I am done with that street."', n3: 'Nul: "One song less. Nobody will miss it."',
+              n4: 'Nul: "See? Nobody screamed. Forgetting doesn\'t hurt."', n5: 'Nul: "A goodbye lived there. It weighs nothing now."', n6: 'Nul: "Thank you for letting me through, sentinel."',
+              n7: 'Nul: "I took that winter. It was too long."', n8: 'Nul: "Forgive me. I know that one was yours."', n9: 'Nul: "Every light I switch off gets to rest."', n10: 'Nul: "One memory less to carry. You are welcome."',
+              nWin: 'Nul: "Then remember... for me too."', nLose: 'Nul: "Done. Nobody suffers now. Not even you."',
               v1: 'Vega: "While I stand, Lumen remembers."', g1: 'Tap a cell next to the path',
               g2: 'Tap again to build', g3: 'Call the first wave', g4: 'Tap a tower to upgrade it', daily: 'Daily challenge #{n} · {date}',
               start: 'Tap to start on {l}', paused: 'Paused', resume: 'Tap to continue', giveUp: 'Give up', leak: '-{n}', sub: 'Save the 12 sectors of Lumen.' }
@@ -215,6 +228,7 @@
         this.enemies = []; this.shells = [];
         this.waveNo = 0; this.wave = null; this.count = FIRST_WAIT;      // seconds until the next wave starts by itself
         this.stats = { kills: 0, built: 0, crystals: 0, lost: 0, upgrades: 0 };
+        this.dealtBy = { pulse: 0, cannon: 0, frost: 0, arc: 0 }; this.read = null;      // what Nul learns about you
         this.nextId = 1;
         this.sel = null; this.ghost = null;
         this.beams = []; this.rings = []; this.bolts = []; this.particles = []; this.texts = []; this.deaths = []; this.say = null;
@@ -226,6 +240,7 @@
         this.press = null; this.intro = null; this.pGhost = null; this.eDelta = null; this.lDelta = null;
         this.ePop = -9; this.eDeny = -9; this.pDeny = -9; this.lHit = -9; this.coreHit = -9; this.portalAt = -9; this.selAt = -9; this.ghostAt = -9;
         this.seenE = null; this.lastE = null; this.lastL = null; this.seenS = 0;
+        this.sayQ = []; this.leakN = 0; this.nulSaid = -9; this.nulAt = -9;      // Nul's voice and entrance (drawing only)
         this.gate = null;
         this.endFor = 0; this.reported = -1;
         this.guide = null;
@@ -346,7 +361,7 @@
             e.d -= big ? HERO.pushBack / 3 : HERO.pushBack; if (e.d < 0) { e.d = 0; }
             var ox = e.x, oy = e.y;
             e.seg = 0; e.slow = 0.5; e.slowF = 0.2; e.hitT = 0.12;
-            this.place(e); pushed += 1; e.slAt = this.time; e.sx = ox; e.sy = oy;
+            this.place(e); pushed += 1; e.slAt = this.time; e.sx = ox; e.sy = oy; this.confuse(e);
             this.streaks.push({ x0: ox, y0: oy, x1: e.x, y1: e.y, life: 0.5, max: 0.5, color: GOLD, arrow: true });
             if (this.texts.length < 40) { this.texts.push({ x: e.x, y: e.y - e.r - 6, text: tr('back', { n: big ? 1 : 3 }), life: 0.8, max: 0.8, color: GOLD, small: true }); }
         }
@@ -471,7 +486,25 @@
         if (w.boss) { this.say = { line: tr('b' + this.waveNo), life: 4.5, color: MAGENTA }; this.sound.tone(110, 0.7, 'sawtooth', 0.08, 55); }
         else { this.sound.tone(330, 0.12, 'square', 0.05, 440); }
         if (this.waveNo === 1) { this.say = { line: tr('v1'), life: 3.5, color: CYAN }; }
+        if (w.boss) { this.say.keep = true; if (this.waveNo >= TOTAL_WAVES) { this.sayQ = [{ line: tr('v12'), life: 4, color: CYAN, keep: true }]; } }
+        if (this.waveNo >= READ_FROM) { this.readYou(); }
         if (this.guide && this.guide.step === 'wave') { this.guide = { step: 'hero', t: 7 }; }
+    };
+    //  Nul reads you: the tower kind with the most damage so far does 40 % less to this wave (ties go to the cheaper kind).
+    Game.prototype.readYou = function () {
+        var best = null;
+        for (var i = 0; i < ORDER.length; i++) { var k = ORDER[i]; if (this.dealtBy[k] > 0 && (!best || this.dealtBy[k] > this.dealtBy[best])) { best = k; } }
+        this.read = best;
+        if (!best) { return; }
+        this.log('read', { kind: best });
+        this.banner = { line: tr('read', { t: tr(best) }), life: 3.5, color: MAGENTA };
+        if (this.waveNo === READ_FROM) { this.say = { line: tr('v9'), life: 4.5, color: CYAN, keep: true }; }
+    };
+    //  Push and Detour break the read on whoever they move: a short "?" and the ring of the read tower falls off.
+    Game.prototype.confuse = function (e) {
+        if (!e.read) { return; }
+        e.read = null; e.confAt = this.time;
+        if (this.texts.length < 40) { this.texts.push({ x: e.x + 8, y: e.y - e.r - 14, text: '?', life: 0.8, max: 0.8, color: '#ffffff' }); }
     };
     Game.prototype.guideDone = function () {
         this.guide = null;
@@ -491,14 +524,24 @@
     };
     Game.prototype.spawn = function (kind) {
         var E = ENEMIES[kind], hp = Math.round(E.hp * hpMult(this.waveNo, this.level));
-        var e = { id: this.nextId++, kind: kind, hp: hp, max: hp, d: 0, seg: 0, speed: E.speed, armor: E.armor, r: E.r, slow: 0, slowF: 1, hitT: 0, dead: false, x: 0, y: 0, hx: 0, hy: 1, t0: this.time };
+        var e = { id: this.nextId++, kind: kind, hp: hp, max: hp, d: 0, seg: 0, speed: E.speed, armor: E.armor, r: E.r, slow: 0, slowF: 1, hitT: 0, dead: false, x: 0, y: 0, hx: 0, hy: 1, t0: this.time, read: this.read };
+        if (kind === 'nul') { this.nulEnters(); }
         this.place(e);
         this.rings.push({ x: e.x, y: GY + 4, r0: 3, r1: 16, life: 0.25, max: 0.25, color: MAGENTA });
         this.enemies.push(e);
     };
+    //  Nul in person: the world loses its colour, the HUD flickers, and instead of a roar three polite, soft notes.
+    Game.prototype.nulEnters = function () {
+        this.nulAt = this.time;
+        var s = this.sound;
+        s.tone(55, 1.8, 'sine', 0.07, 41);
+        [784, 659, 523].forEach(function (f, i) { setTimeout(function () { s.tone(f, 0.5, 'sine', 0.035); }, 350 + i * 260); });
+    };
     Game.prototype.hurt = function (e, dmg, pierce, src) {
         if (e.dead) { return; }
         var d = pierce ? dmg : Math.max(1, dmg - e.armor);
+        if (e.read && src && src.kind === e.read) { d *= READ_RES; e.shAt = this.time; }          // Nul saw this tower coming
+        if (src && src.kind && this.dealtBy[src.kind] != null) { this.dealtBy[src.kind] += d < e.hp ? d : e.hp; }
         if (src) {
             src.dealt += d < e.hp ? d : e.hp; if (d >= e.hp) { src.kills += 1; }
             if ((src.isHero || src.kind === 'cannon') && this.texts.length < 40) {          // how much that hit took off
@@ -653,7 +696,7 @@
                 e.gate = gt.id; e.d = gt.back; e.seg = 0;
                 this.streaks.push({ x0: gt.x, y0: gt.y, x1: gt.bx, y1: gt.by, life: 0.35, max: 0.35, color: GREEN, arrow: true });
                 if (this.texts.length < 40) { this.texts.push({ x: gt.bx, y: gt.by - 14, text: '↺', life: 0.6, max: 0.6, color: GREEN, small: true }); }
-                e.warpAt = this.time;
+                e.warpAt = this.time; this.confuse(e);
                 this.rings.push({ x: gt.x, y: gt.y, r0: 20, r1: 3, life: 0.25, max: 0.25, color: GREEN });
                 this.rings.push({ x: gt.bx, y: gt.by, r0: 3, r1: 20, life: 0.3, max: 0.3, color: GREEN, fill: true });
             }
@@ -668,6 +711,9 @@
                 this.streaks.push({ x0: e.x, y0: e.y - 30, x1: cx(kc.c), y1: cy(kc.r), life: 0.3, max: 0.3, color: MAGENTA });
                 this.rings.push({ x: cx(kc.c), y: cy(kc.r), r0: 10, r1: 46, life: 0.4, max: 0.4, color: MAGENTA, fill: true });
                 this.sound.tone(180, 0.25, 'sawtooth', 0.07, 70);
+                if (this.lives > 0 && this.time - this.nulSaid > 6 && !(this.say && this.say.keep)) {          // every loss, a calm word from Nul
+                    this.say = { line: tr('n' + (this.leakN % 10 + 1)), life: 3.6, color: MAGENTA }; this.leakN += 1; this.nulSaid = this.time;
+                }
                 if (this.lives <= 0) { this.lives = 0; this.finish(false); return; }
             } else { this.place(e); }
         }
@@ -711,7 +757,8 @@
         if (won) { this.score += 1000 + this.lives * 40; }
         this.score = Math.round(this.score * LEVELS[this.level].mult);
         this.log(won ? 'win' : 'lose', { wave: this.waveNo, level: this.level });
-        this.texts.push({ x: W / 2, y: (TOP + FIELD_B) / 2, text: tr(won ? 'win' : 'lose'), life: 2.2, max: 2.2, big: true, color: won ? GREEN : MAGENTA });
+        this.texts.push({ x: W / 2, y: (TOP + FIELD_B) / 2, text: tr(won ? 'win' : 'lose'), life: 2.8, max: 2.8, big: true, color: won ? GREEN : MAGENTA });
+        this.say = { line: tr(won ? 'nWin' : 'nLose'), life: 2.8, color: MAGENTA, keep: true }; this.sayQ = [];
         this.impact(6, 0.4, won ? GREEN : MAGENTA, [60, 40, 60]);
         var core = this.plan.core;
         this.burst(cx(core.c), cy(core.r), won ? GREEN : MAGENTA, 60);
@@ -722,7 +769,7 @@
         }
         if (won) { [523, 659, 784, 1047].forEach(function (f, i) { var s = this; setTimeout(function () { s.sound.tone(f, 0.18, 'square', 0.07); }, i * 120); }, this); }
         else { this.sound.tone(300, 0.6, 'sawtooth', 0.08, 60); }
-        this.state = 'ending'; this.endFor = 2.0; this.sel = null; this.ghost = null;
+        this.state = 'ending'; this.endFor = 2.8; this.sel = null; this.ghost = null;
         this.announce();
     };
     Game.prototype.gameOver = function () {
@@ -927,7 +974,7 @@
         }
         for (var m3 = this.later.length - 1; m3 >= 0; m3--) { var la = this.later[m3]; la.life -= dt; if (la.life <= 0) { this.later.splice(m3, 1); this.boom(la.x, la.y, la.r, la.color); this.sound.tone(120 + Math.random() * 80, 0.12, 'sawtooth', 0.04, 50, 'boom'); } }
         if (this.banner && (this.banner.life -= dt) <= 0) { this.banner = null; }
-        if (this.say && (this.say.life -= dt) <= 0) { this.say = null; }
+        if (this.say && (this.say.life -= dt) <= 0) { this.say = this.sayQ && this.sayQ.length ? this.sayQ.shift() : null; }
         if (this.guide && this.guide.step === 'hero' && (this.guide.t -= dt) <= 0) { this.guideDone(); }
         if (this.fx.shake > 0) { this.fx.shake -= dt; }
         if (this.fx.flash > 0) { this.fx.flash -= dt; }
@@ -1134,6 +1181,16 @@
             ctx.beginPath(); ctx.arc(0, 0, r * (0.3 + 0.1 * Math.sin(t * 8 + e.id)), 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
         }
         ctx.restore(); ctx.shadowBlur = 0;
+        if (e.read) {              // read by Nul: a dashed ring in the colour of the tower it learned to resist
+            ctx.strokeStyle = TOWERS[e.read].color; ctx.lineWidth = 1.5; ctx.globalAlpha = 0.75; ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.arc(0, 0, r + 5, t * 1.5, t * 1.5 + Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+            if (e.shAt != null && (q = (t - e.shAt) / 0.18) < 1) { poly(ctx, 0, 0, r + 7, 6, 0); ctx.globalAlpha = (1 - q) * 0.8; ctx.stroke(); ctx.globalAlpha = 1; }
+        }
+        if (e.confAt != null && (q = (t - e.confAt) / 0.4) < 1) {          // the read breaks: its ring flies apart
+            ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 1 - q; ctx.lineWidth = 1.5;
+            for (var cf = 0; cf < 6; cf++) { var ca = cf * Math.PI / 3 + q; ctx.beginPath(); ctx.arc(0, 0, r + 5 + q * 12, ca, ca + 0.5); ctx.stroke(); }
+            ctx.globalAlpha = 1;
+        }
         if (e.slow > 0) {          // slowed: a shell of ice with spikes
             ctx.beginPath(); ctx.arc(0, 0, r + 3, 0, Math.PI * 2); ctx.fillStyle = 'rgba(156,216,255,0.22)'; ctx.fill(); ctx.strokeStyle = 'rgba(156,216,255,0.85)'; ctx.lineWidth = 1.5; ctx.stroke();
             for (var ic = 0; ic < 6; ic++) { var ia = ic * Math.PI / 3 + e.id; ctx.beginPath(); ctx.moveTo(Math.cos(ia) * (r + 2), Math.sin(ia) * (r + 2)); ctx.lineTo(Math.cos(ia) * (r + 6), Math.sin(ia) * (r + 6)); ctx.stroke(); }
@@ -1331,9 +1388,32 @@
     Game.prototype.plate = function (ctx, s, x, y, size, color) {
         ctx.font = 'bold ' + size + 'px ' + FONT;
         var w = ctx.measureText(s).width + 20;
+        if (w > W - 110) {         // too wide (it would run under the corner buttons): two lines, split near the middle
+            var mid = s.length / 2, cut = -1;
+            for (var i = 0; i < s.length; i++) { if (s[i] === ' ' && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) { cut = i; } }
+            if (cut > 0) {
+                var a = s.slice(0, cut), b = s.slice(cut + 1), w2 = Math.max(ctx.measureText(a).width, ctx.measureText(b).width) + 20;
+                x = Math.max(w2 / 2 + 4, Math.min(W - w2 / 2 - 4, x));
+                roundRect(ctx, x - w2 / 2, y - size * 1.7, w2, size * 3.4, 8); ctx.fillStyle = 'rgba(6,8,22,0.86)'; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.stroke();
+                text(ctx, a, x, y - size * 0.62, size, color); text(ctx, b, x, y + size * 0.78, size, color);
+                return;
+            }
+        }
         x = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, x));
         roundRect(ctx, x - w / 2, y - size, w, size * 2, 8); ctx.fillStyle = 'rgba(6,8,22,0.86)'; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.stroke();
         text(ctx, s, x, y + 1, size, color);
+    };
+    //  While Nul is on the field it eats the colour of the city: strong when it arrives, then a lasting grey.
+    //  Nul itself is drawn again on top, so its magenta is the only colour left on the board besides Vega.
+    Game.prototype.drawGrey = function (ctx) {
+        var nul = null;
+        for (var i = 0; i < this.enemies.length; i++) { if (this.enemies[i].kind === 'nul' && !this.enemies[i].dead) { nul = this.enemies[i]; } }
+        this.greyOn = !!nul;
+        if (!nul) { return; }
+        var a = this.time - this.nulAt, k = a < 0.5 ? a / 0.5 * 0.9 : (a < 2 ? 0.9 - (a - 0.5) / 1.5 * 0.35 : 0.55);
+        ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = k; ctx.fillStyle = '#808080';
+        ctx.fillRect(-12, TOP - 12, W + 24, FIELD_B - TOP + 24); ctx.restore();
+        this.drawEnemy(ctx, nul);
     };
     Game.prototype.drawGuide = function (ctx) {
         var g = this.guide;
@@ -1344,7 +1424,8 @@
         else if (g.step === 'hero') { x = this.plan.way[2].x; y = this.plan.way[2].y; label = tr('g5'); }
         else { var tw = this.towers[0]; if (!tw) { return; } x = tw.x; y = tw.y; label = tr('g4'); }
         ctx.beginPath(); ctx.arc(x, y, 24 * pulse, 0, Math.PI * 2); ctx.strokeStyle = GOLD; ctx.lineWidth = 3; ctx.shadowColor = GOLD; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
-        this.plate(ctx, label, x, y - 46 < GY + 14 ? y + 46 : y - 46, 14, GOLD);
+        var py = y - 46 < GY + 14 || (this.say && y - 46 < TOP + 70) ? y + 46 : y - 46;
+        this.plate(ctx, label, x, py, 14, GOLD);
     };
     Game.prototype.drawHud = function (ctx) {
         ctx.fillStyle = 'rgba(6,8,22,0.92)'; ctx.fillRect(0, 0, W, TOP);
@@ -1405,7 +1486,7 @@
                 l2 = num(Math.round(ts.dealt)) + ' ' + tr('dealt') + ' · ' + ts.kills + ' ' + tr('kills');
             } else if (b.id === 'wave') {
                 color = GREEN;
-                if (self.wave) { l1 = tr('inWave', { n: self.waveNo }); dim = true; }
+                if (self.wave || self.waveNo >= TOTAL_WAVES) { l1 = tr('inWave', { n: Math.min(self.waveNo, TOTAL_WAVES) }); dim = true; }
                 else if (self.waveNo === 0) { l1 = tr('waveBtn', { n: 1 }); }
                 else { l1 = tr('waveBtn', { n: self.waveNo + 1 }); l2 = tr('waveIn', { s: Math.ceil(self.count), b: self.callBonus() }); }
             } else if (b.id === 'nova' || b.id === 'push' || b.id === 'gate') {
@@ -1506,6 +1587,7 @@
             }
             for (i = 0; i < this.deaths.length; i++) { this.drawDeath(ctx, this.deaths[i]); }
             for (i = 0; i < this.enemies.length; i++) { this.drawEnemy(ctx, this.enemies[i]); }
+            this.drawGrey(ctx);
             this.drawHero(ctx);
             this.drawEffects(ctx);
             this.drawJuice(ctx);
@@ -1517,7 +1599,7 @@
                 if (sk.arrow) { var an = Math.atan2(sk.y1 - sk.y0, sk.x1 - sk.x0); ctx.beginPath(); ctx.moveTo(sk.x1, sk.y1); ctx.lineTo(sk.x1 - Math.cos(an - 0.5) * 9, sk.y1 - Math.sin(an - 0.5) * 9); ctx.moveTo(sk.x1, sk.y1); ctx.lineTo(sk.x1 - Math.cos(an + 0.5) * 9, sk.y1 - Math.sin(an + 0.5) * 9); ctx.stroke(); }
             }
             ctx.globalAlpha = 1; ctx.shadowBlur = 0;
-            if (this.banner) { ctx.globalAlpha = Math.min(1, this.banner.life * 2); this.plate(ctx, this.banner.line, W / 2, TOP + 56, 12.5, this.banner.color); ctx.globalAlpha = 1; }
+            if (this.banner) { ctx.globalAlpha = Math.min(1, this.banner.life * 2); this.plate(ctx, this.banner.line, W / 2, TOP + (this.say ? 66 : 56), 12.5, this.banner.color); ctx.globalAlpha = 1; }
             for (i = 0; i < this.texts.length; i++) {
                 var tx = this.texts[i];
                 ctx.globalAlpha = Math.min(1, tx.life / tx.max * 2);
@@ -1538,6 +1620,11 @@
         if (this.state === 'title') { this.drawTitle(ctx); return; }
         if (this.state === 'story') { this.drawStory(ctx); return; }
         this.drawHud(ctx); this.drawBar(ctx); this.drawMotes(ctx);
+        var nf = this.time - this.nulAt;
+        if (nf < 1.6 && this.greyOn && !calm()) {          // the HUD flickers as Nul comes in
+            if (Math.random() < 0.45) { ctx.fillStyle = 'rgba(6,8,22,0.82)'; ctx.fillRect(0, 0, W, TOP); }
+            ctx.fillStyle = MAGENTA; ctx.globalAlpha = 0.6; ctx.fillRect(0, Math.random() * TOP, W, 2); ctx.fillRect(0, FIELD_B + Math.random() * BAR, W, 1.5); ctx.globalAlpha = 1;
+        }
         if (this.paused) {
             ctx.fillStyle = 'rgba(6,8,22,0.8)'; ctx.fillRect(0, 0, W, H);
             text(ctx, tr('paused'), W / 2, 260, 34, CYAN, 'center', true);
