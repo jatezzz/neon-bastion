@@ -52,10 +52,10 @@
     var CYAN = '#00f0ff', MAGENTA = '#ff00c8', GOLD = '#ffdc3c', GREEN = '#00ff9c';
     var FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 
-    var VERSION = 'v0.8';
+    var VERSION = 'v0.9';
     //  Story portraits (painted art). Only the story cards use them; if one has not loaded, the card draws its old symbol.
     var PORTRAIT = {};
-    if (typeof Image !== 'undefined') { ['nul', 'iris'].forEach(function (k) { PORTRAIT[k] = new Image(); PORTRAIT[k].src = 'img/' + k + '.webp?v=0.8'; }); }
+    if (typeof Image !== 'undefined') { ['nul', 'iris'].forEach(function (k) { PORTRAIT[k] = new Image(); PORTRAIT[k].src = 'img/' + k + '.webp?v=0.9'; }); }
     function portraitReady(k) { var im = PORTRAIT[k]; return !!(im && im.complete && im.naturalWidth); }
     var HUD_E = { x: 30, y: 33 };          // where the energy counter is: rewards fly there
     var I = window.NeonI18n, D = window.NeonDaily;
@@ -826,6 +826,7 @@
             D.onGameOver(this); share = D.shareMessage(); last = D.lastResult();
             this.best = D.todayProgress().best; this.streak = D.currentStreak();
         }
+        if (window.NeonSaga) { window.NeonSaga.gameOver(); }          // the saga's last chapter: Iris's last word and the link to the whole saga
         if (window.PortalSDK && window.PortalSDK.gameOver) {
             var args = [this.score, { level: this.won ? 1 : 0, share: share, outcome: last && last.outcome, headline: last && last.headline, joke: last && last.joke }];
             setTimeout(function () { window.PortalSDK.gameOver.apply(window.PortalSDK, args); }, window.NeonFx ? window.NeonFx.portalDelay() : 0);

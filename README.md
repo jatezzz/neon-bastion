@@ -1,9 +1,15 @@
 # Neon Bastion
 
-**Tower defense para el teléfono, en desarrollo (v0.8).** Juego de navegador en JavaScript puro, sin frameworks ni paso
+**Tower defense para el teléfono, en desarrollo (v0.9).** Juego de navegador en JavaScript puro, sin frameworks ni paso
 de compilación. Parte de la familia Neon de [games.johnandrestrujillo.com](https://games.johnandrestrujillo.com/play).
 
 - **Probar:** https://jatezzz.github.io/neon-bastion/
+
+## La saga de Lumen · Capítulo 5: El asedio del Núcleo
+
+Neon Bastion es el final de la saga que empieza en Neon Raiders y sigue en Neon Bricks, Neon Stack y Neon Command
+([LORE.md](LORE.md), y la página [La saga](https://games.johnandrestrujillo.com/saga)). Al terminar, la tarjeta trae la
+última palabra de Iris y el enlace a la saga completa.
 
 ## La historia
 

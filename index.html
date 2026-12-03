@@ -9,6 +9,10 @@
         <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
         <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
         <title>Neon Bastion</title>
+        <meta property="og:title" content="Neon Bastion">
+        <meta property="og:description" content="Tower defense para el teléfono. El final de la saga de Lumen: Nul quiere borrar la ciudad; Iris decide.">
+        <meta property="og:image" content="https://jatezzz.github.io/neon-bastion/og.jpg">
+        <meta name="twitter:card" content="summary_large_image">
         <meta name="robots" content="noindex">
         <meta name="description" content="Estrategia en tiempo real contra un bot, con un mapa nuevo cada día, igual para todos. Gratis en el navegador, sin registro, y comparte tu resultado.">
         <!-- Every copy of the game points to the portal as the one address to share and to index. -->
@@ -251,7 +255,9 @@
         <script src="js/neon-stage.js?v=20261202proto1"></script>
         <script src="js/neon-fx.js?v=20261202proto1"></script>
         <script src="js/daily.js?v=0.8"></script>
-        <script src="js/bastion.js?v=0.8"></script>
+        <script src="js/saga.js?v=5"></script>
+        <script>NeonSaga.init({ chapter: 5 });</script>
+        <script src="js/bastion.js?v=0.9"></script>
         <script>
         (function () {
             'use strict';
