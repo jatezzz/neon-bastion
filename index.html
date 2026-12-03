@@ -251,14 +251,14 @@
         <script src="js/neon-stage.js?v=20261202proto1"></script>
         <script src="js/neon-fx.js?v=20261202proto1"></script>
         <script src="js/daily.js?v=20261202proto1"></script>
-        <script src="js/bastion.js?v=0.6"></script>
+        <script src="js/bastion.js?v=0.7"></script>
         <script>
         (function () {
             'use strict';
             NeonI18n.apply();
             document.title = 'Neon Bastion';
             var howto = document.getElementById('howto');
-            if (howto) { howto.textContent = NeonI18n.lang === 'es' ? 'Toca una casilla libre para ver la torre y tócala otra vez para construir. Toca una torre para mejorarla, elegir su objetivo o venderla. Toca el camino para mover a Vega; sus poderes (Empuje, Nova, Desvío) gastan la barra de poder. Teclas: 1-4 torre · Espacio construye o llama la oleada · U mejora · T objetivo · X vende · W Empuje · Q Nova · E Desvío · F velocidad · P pausa.' : 'Tap a free cell to preview a tower, tap it again to build. Tap a tower to upgrade it, pick its target or sell it. Tap the path to move Vega; her skills (Push, Nova, Detour) spend the power bar. Keys: 1-4 tower · Space builds or calls the wave · U upgrade · T target · X sell · W Push · Q Nova · E Detour · F speed · P pause.'; }
+            if (howto) { howto.textContent = NeonI18n.lang === 'es' ? 'Toca una casilla libre para ver la torre y tócala otra vez para construir. Toca una torre para mejorarla, elegir su objetivo o venderla. Toca el camino para mover a Iris; sus poderes (Empuje, Nova, Desvío) gastan la barra de poder. Teclas: 1-4 torre · Espacio construye o llama la oleada · U mejora · T objetivo · X vende · W Empuje · Q Nova · E Desvío · F velocidad · P pausa.' : 'Tap a free cell to preview a tower, tap it again to build. Tap a tower to upgrade it, pick its target or sell it. Tap the path to move Iris; her skills (Push, Nova, Detour) spend the power bar. Keys: 1-4 tower · Space builds or calls the wave · U upgrade · T target · X sell · W Push · Q Nova · E Detour · F speed · P pause.'; }
             document.getElementById('portalLink').href = NeonDaily.withUtm(NeonDaily.CONFIG.portal + '/play', 'game', 'footer');
             NeonDaily.trackArrival();
             if (NeonDaily.sharedDay) {          // playing a shared battle of another day: offer today's

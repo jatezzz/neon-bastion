@@ -15,7 +15,7 @@
     var STEP = 1 / 120;
     var CELL = 40, COLS = 10, ROWS = 12, GY = TOP + 6;        // 10 x 12 cells of 40 px under the HUD
     var TOTAL_WAVES = 12, BREAK = 6, FIRST_WAIT = 25;
-    //  Vega, the hero: goes where you tap on the path, cuts what is near and has one big blast (Nova) on a cooldown.
+    //  Iris, the hero: goes where you tap on the path, cuts what is near and has one big blast (Nova) on a cooldown.
     var HERO = { speed: 130, range: 46, dmg: 16, rate: 0.4, grow: 0.12, novaR: 82, novaDmg: 90, stun: 1.3,
                  //  One power meter for her three skills: it fills by itself, and every skill has a clear price.
                  max: 100, regen: 4, start: 60, cost: { push: 35, nova: 60, gate: 80 },
@@ -30,7 +30,7 @@
     };
     var ORDER = ['pulse', 'cannon', 'frost', 'arc'];
     //  Nul reads you: from sector 9 its Erased take 40 % less from the kind of tower that has done the most damage so far.
-    //  Vega breaks the read by improvising: whoever her Push or Detour moves forgets it.
+    //  Iris breaks the read by improvising: whoever her Push or Detour moves forgets it.
     var READ_FROM = 9, READ_RES = 0.6;
     var LVL_DMG = [1, 1.6, 2.4], LVL_RANGE = [1, 1.08, 1.16], MAX_LVL = 3, SELL = 0.6;
     var ENEMIES = {
@@ -52,47 +52,51 @@
     var CYAN = '#00f0ff', MAGENTA = '#ff00c8', GOLD = '#ffdc3c', GREEN = '#00ff9c';
     var FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 
-    var VERSION = 'v0.6';
+    var VERSION = 'v0.7';
+    //  Story portraits (painted art). Only the story cards use them; if one has not loaded, the card draws its old symbol.
+    var PORTRAIT = {};
+    if (typeof Image !== 'undefined') { ['nul', 'iris'].forEach(function (k) { PORTRAIT[k] = new Image(); PORTRAIT[k].src = 'img/' + k + '.webp?v=0.7'; }); }
+    function portraitReady(k) { var im = PORTRAIT[k]; return !!(im && im.complete && im.naturalWidth); }
     var HUD_E = { x: 30, y: 33 };          // where the energy counter is: rewards fly there
     var I = window.NeonI18n, D = window.NeonDaily;
 
     var TEXT = {
-        es: { xPush: 'Empuje: {n} enemigos, 3 casillas atrás', xNova: 'Nova: -{d} a {n} enemigos', xGate: 'Desvío abierto: 5 s, 6 casillas atrás', xNone: 'Nadie cerca de Vega', back: '⇤ {n}', lvl: 'Nivel {n}', sector: 'SECTOR {n}', bossIn: '⚠ JEFE', nulIn: '⚠ NUL EN PERSONA', foes: '{n} enemigos',
+        es: { xPush: 'Empuje: {n} enemigos, 3 casillas atrás', xNova: 'Nova: -{d} a {n} enemigos', xGate: 'Desvío abierto: 5 s, 6 casillas atrás', xNone: 'Nadie cerca de Iris', back: '⇤ {n}', lvl: 'Nivel {n}', sector: 'SECTOR {n}', bossIn: '⚠ JEFE', nulIn: '⚠ NUL EN PERSONA', foes: '{n} enemigos',
               pulse: 'Pulso', cannon: 'Cañón', frost: 'Hielo', arc: 'Arco', wave: 'Sector {n}/{t}', call: 'Llamar oleada {n}', callIn: 'Oleada {n} · {s} s · +{b}',
               inWave: 'Oleada {n}…', up: 'Mejorar', max: 'Nivel máximo', sell: 'Vender', noEnergy: 'Falta energía', boss: '¡Jefe!',
-              clear: 'Sector {n} a salvo +{b}', win: '¡Lumen recuerda!', lose: 'Nul borró Lumen', nova: 'Nova', g5: 'Toca el camino: Vega va allí',
+              clear: 'Sector {n} a salvo +{b}', win: '¡Lumen recuerda!', lose: 'Nul borró Lumen', nova: 'Nova', g5: 'Toca el camino: Iris va allí',
               push: 'Empuje', gate: 'Desvío', first: 'Primero', last: 'Último', strong: 'Fuerte', group: 'Grupo', aim: 'Objetivo', area: 'Área', dmgW: 'Daño', dealt: 'daño', kills: 'bajas',
-              noPower: 'Falta poder', onPath: 'Vega debe estar en el camino', waveBtn: '▶ Oleada {n}', waveIn: '{s} s · +{b}',
-              tag: 'Nul quiere borrar la ciudad. Tú eres Vega.', skip: 'toca para seguir',
+              noPower: 'Falta poder', onPath: 'Iris debe estar en el camino', waveBtn: '▶ Oleada {n}', waveIn: '{s} s · +{b}',
+              tag: 'Nul quiere borrar la ciudad. Tú eres Iris.', skip: 'toca para seguir',
               s1: 'Lumen es una ciudad hecha de luz. Todo lo que su gente vivió se guarda en el Núcleo.',
               s2: 'Nul era el limpiador de Lumen: borraba los recuerdos que dolían, y cada uno se quedaba en él. Ahora carga con todo el dolor de la ciudad y quiere ahorrárselo a todos. Nunca lastima a nadie: solo apaga lo que recuerdan.',
-              s3: 'Tú eres Vega, la última centinela. Levanta balizas, corre a donde haga falta y salva los 12 sectores. Si el Núcleo cae, nadie recordará que Lumen existió.',
-              b4: 'Nul: «Perdón por la molestia. Solo vengo por lo que duele.»', b8: 'Nul: «Te estuve mirando, Vega. Ya sé cómo peleas.»', b12: 'Nul: «Puedo borrar que estás sola. ¿No quieres descansar?»',
-              v12: 'Vega: «Mi soledad también es Lumen. No te la doy.»', v9: 'Vega: «Si me lee, improviso: Empuje y Desvío.»', read: 'Nul te leyó: {t} −40 %',
+              s3: 'Tú eres Iris, la última centinela. Levanta balizas, corre a donde haga falta y salva los 12 sectores. Si el Núcleo cae, nadie recordará que Lumen existió.',
+              b4: 'Nul: «Perdón por la molestia. Solo vengo por lo que duele.»', b8: 'Nul: «Te estuve mirando, Iris. Ya sé cómo peleas.»', b12: 'Nul: «Puedo borrar que estás sola. ¿No quieres descansar?»',
+              v12: 'Iris: «Mi soledad también es Lumen. No te la doy.»', v9: 'Iris: «Si me lee, improviso: Empuje y Desvío.»', read: 'Nul te leyó: {t} −40 %',
               n1: 'Nul: «Ese sector guardaba cumpleaños. Ya no duelen.»', n2: 'Nul: «Perdón. Ya terminé con esa calle.»', n3: 'Nul: «Una canción menos. Nadie la va a extrañar.»',
               n4: 'Nul: «¿Ves? Nadie gritó. Olvidar no duele.»', n5: 'Nul: «Ahí vivía una despedida. Ya no pesa.»', n6: 'Nul: «Gracias por dejarme pasar, centinela.»',
               n7: 'Nul: «Me llevé ese invierno. Era muy largo.»', n8: 'Nul: «Disculpa. Sé que esa era tuya.»', n9: 'Nul: «Cada luz que apago descansa.»', n10: 'Nul: «Un recuerdo menos que cargar. De nada.»',
               nWin: 'Nul: «Entonces recuerden… también por mí.»', nLose: 'Nul: «Listo. Ya nadie sufre. Ni siquiera tú.»',
-              v1: 'Vega: «Mientras yo siga en pie, Lumen recuerda.»', g1: 'Toca una casilla junto al camino',
+              v1: 'Iris: «Mientras yo siga en pie, Lumen recuerda.»', g1: 'Toca una casilla junto al camino',
               g2: 'Toca otra vez para construir', g3: 'Llama la primera oleada', g4: 'Toca una torre para mejorarla', daily: 'Reto del día #{n} · {date}',
               start: 'Toca para empezar en {l}', paused: 'Pausa', resume: 'Toca para seguir', giveUp: 'Rendirse', leak: '-{n}', sub: 'Salva los 12 sectores de Lumen.' },
-        en: { xPush: 'Push: {n} enemies, 3 cells back', xNova: 'Nova: -{d} to {n} enemies', xGate: 'Detour open: 5 s, 6 cells back', xNone: 'Nobody near Vega', back: '⇤ {n}', lvl: 'Level {n}', sector: 'SECTOR {n}', bossIn: '⚠ BOSS', nulIn: '⚠ NUL ITSELF', foes: '{n} enemies',
+        en: { xPush: 'Push: {n} enemies, 3 cells back', xNova: 'Nova: -{d} to {n} enemies', xGate: 'Detour open: 5 s, 6 cells back', xNone: 'Nobody near Iris', back: '⇤ {n}', lvl: 'Level {n}', sector: 'SECTOR {n}', bossIn: '⚠ BOSS', nulIn: '⚠ NUL ITSELF', foes: '{n} enemies',
               pulse: 'Pulse', cannon: 'Cannon', frost: 'Frost', arc: 'Arc', wave: 'Sector {n}/{t}', call: 'Call wave {n}', callIn: 'Wave {n} · {s} s · +{b}',
               inWave: 'Wave {n}…', up: 'Upgrade', max: 'Max level', sell: 'Sell', noEnergy: 'Not enough energy', boss: 'Boss!',
-              clear: 'Sector {n} safe +{b}', win: 'Lumen remembers!', lose: 'Nul erased Lumen', nova: 'Nova', g5: 'Tap the path: Vega goes there',
+              clear: 'Sector {n} safe +{b}', win: 'Lumen remembers!', lose: 'Nul erased Lumen', nova: 'Nova', g5: 'Tap the path: Iris goes there',
               push: 'Push', gate: 'Detour', first: 'First', last: 'Last', strong: 'Strong', group: 'Group', aim: 'Target', area: 'Area', dmgW: 'Damage', dealt: 'damage', kills: 'kills',
-              noPower: 'Not enough power', onPath: 'Vega must be on the path', waveBtn: '▶ Wave {n}', waveIn: '{s} s · +{b}',
-              tag: 'Nul wants to erase the city. You are Vega.', skip: 'tap to continue',
+              noPower: 'Not enough power', onPath: 'Iris must be on the path', waveBtn: '▶ Wave {n}', waveIn: '{s} s · +{b}',
+              tag: 'Nul wants to erase the city. You are Iris.', skip: 'tap to continue',
               s1: 'Lumen is a city made of light. Everything its people lived is kept in the Core.',
               s2: 'Nul was the cleaner of Lumen: it erased the memories that hurt, and each one stayed inside it. Now it carries all the pain of the city and wants to spare everyone. It never hurts anyone: it only switches off what they remember.',
-              s3: 'You are Vega, the last sentinel. Raise beacons, run where you are needed and save all 12 sectors. If the Core falls, nobody will remember Lumen existed.',
-              b4: 'Nul: "Sorry to intrude. I only came for what hurts."', b8: 'Nul: "I have been watching you, Vega. I know how you fight."', b12: 'Nul: "I can erase that you are alone. Wouldn\'t you rest?"',
-              v12: 'Vega: "My loneliness is Lumen too. You can\'t have it."', v9: 'Vega: "If it reads me, I improvise: Push and Detour."', read: 'Nul read you: {t} −40%',
+              s3: 'You are Iris, the last sentinel. Raise beacons, run where you are needed and save all 12 sectors. If the Core falls, nobody will remember Lumen existed.',
+              b4: 'Nul: "Sorry to intrude. I only came for what hurts."', b8: 'Nul: "I have been watching you, Iris. I know how you fight."', b12: 'Nul: "I can erase that you are alone. Wouldn\'t you rest?"',
+              v12: 'Iris: "My loneliness is Lumen too. You can\'t have it."', v9: 'Iris: "If it reads me, I improvise: Push and Detour."', read: 'Nul read you: {t} −40%',
               n1: 'Nul: "That sector kept birthdays. They don\'t hurt now."', n2: 'Nul: "Sorry. I am done with that street."', n3: 'Nul: "One song less. Nobody will miss it."',
               n4: 'Nul: "See? Nobody screamed. Forgetting doesn\'t hurt."', n5: 'Nul: "A goodbye lived there. It weighs nothing now."', n6: 'Nul: "Thank you for letting me through, sentinel."',
               n7: 'Nul: "I took that winter. It was too long."', n8: 'Nul: "Forgive me. I know that one was yours."', n9: 'Nul: "Every light I switch off gets to rest."', n10: 'Nul: "One memory less to carry. You are welcome."',
               nWin: 'Nul: "Then remember... for me too."', nLose: 'Nul: "Done. Nobody suffers now. Not even you."',
-              v1: 'Vega: "While I stand, Lumen remembers."', g1: 'Tap a cell next to the path',
+              v1: 'Iris: "While I stand, Lumen remembers."', g1: 'Tap a cell next to the path',
               g2: 'Tap again to build', g3: 'Call the first wave', g4: 'Tap a tower to upgrade it', daily: 'Daily challenge #{n} · {date}',
               start: 'Tap to start on {l}', paused: 'Paused', resume: 'Tap to continue', giveUp: 'Give up', leak: '-{n}', sub: 'Save the 12 sectors of Lumen.' }
     };
@@ -348,7 +352,7 @@
         this.log('nova');
         return true;
     };
-    //  Push: Vega throws the enemies around her three cells back along the path (bosses only one).
+    //  Push: Iris throws the enemies around her three cells back along the path (bosses only one).
     Game.prototype.push = function () {
         var h = this.hero;
         if (h.power < HERO.cost.push) { return false; }
@@ -384,7 +388,7 @@
         }
         return best;
     };
-    //  Detour: where Vega stands on the path, a gate sends each enemy that crosses it six cells back, for five seconds.
+    //  Detour: where Iris stands on the path, a gate sends each enemy that crosses it six cells back, for five seconds.
     //  Every enemy takes the detour once; bosses walk through it.
     Game.prototype.detour = function () {
         var h = this.hero, pr = this.onPath(h.x, h.y);
@@ -1223,7 +1227,7 @@
         }
         ctx.restore(); ctx.globalAlpha = 1;
     };
-    //  Vega: a cyan sentinel with a cape of light. She leans where she runs and her blade draws an arc when she cuts.
+    //  Iris: a cyan sentinel with a cape of light. She leans where she runs and her blade draws an arc when she cuts.
     Game.prototype.drawHero = function (ctx) {
         var h = this.hero, t = this.time, bob = calm() ? 0 : Math.sin(t * 5) * 1.2, gi;
         var cA = t - (h.castAt == null ? -9 : h.castAt), casting = cA < 0.45 && this.state !== 'story', cc = h.cast === 'nova' ? CYAN : (h.cast === 'push' ? GOLD : GREEN);
@@ -1277,15 +1281,28 @@
         if (p === 1) {             // the Core, and the city's lights around it
             for (var i = 0; i < 12; i++) { var a = i * Math.PI / 6 + t * 0.2; ctx.fillStyle = i % 3 ? CYAN : GOLD; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 2 + i); ctx.fillRect(Math.cos(a) * 70 - 3, Math.sin(a) * 70 - 3, 6, 6); }
             ctx.globalAlpha = 1; ctx.shadowColor = CYAN; ctx.shadowBlur = 20; poly(ctx, 0, 0, 34, 6, Math.PI / 6); ctx.fillStyle = '#06202c'; ctx.fill(); ctx.strokeStyle = CYAN; ctx.lineWidth = 3; ctx.stroke(); poly(ctx, 0, 0, 16, 6, -t); ctx.fillStyle = CYAN; ctx.fill();
-        } else if (p === 2) {      // Nul
+        } else if (p === 2 && portraitReady('nul')) {      // Nul's portrait in a round frame, and the magenta arcs that turn around it
+            var R = 84;
+            ctx.translate(0, -8); ctx.shadowColor = MAGENTA; ctx.shadowBlur = 26; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fillStyle = '#000000'; ctx.fill(); ctx.shadowBlur = 0;
+            ctx.save(); ctx.clip(); ctx.drawImage(PORTRAIT.nul, -R, -R, R * 2, R * 2);
+            ctx.fillStyle = 'rgba(6,8,22,' + (0.06 + 0.06 * Math.sin(t * 1.3)) + ')'; ctx.fillRect(-R, -R, R * 2, R * 2); ctx.restore();      // it breathes, slowly
+            ctx.strokeStyle = MAGENTA; ctx.lineWidth = 4; ctx.shadowColor = MAGENTA; ctx.shadowBlur = 12;
+            for (var n = 0; n < 3; n++) { ctx.beginPath(); ctx.arc(0, 0, R + 6, t * 0.8 + n * 2.1, t * 0.8 + n * 2.1 + 1.3); ctx.stroke(); }
+        } else if (p === 2) {      // Nul, before its portrait has loaded
             ctx.shadowColor = MAGENTA; ctx.shadowBlur = 22; ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.fillStyle = '#000000'; ctx.fill();
-            ctx.strokeStyle = MAGENTA; ctx.lineWidth = 5; for (var n = 0; n < 3; n++) { ctx.beginPath(); ctx.arc(0, 0, 47, t * 1.2 + n * 2.1, t * 1.2 + n * 2.1 + 1.3); ctx.stroke(); }
+            ctx.strokeStyle = MAGENTA; ctx.lineWidth = 5; for (var n2 = 0; n2 < 3; n2++) { ctx.beginPath(); ctx.arc(0, 0, 47, t * 1.2 + n2 * 2.1, t * 1.2 + n2 * 2.1 + 1.3); ctx.stroke(); }
             ctx.fillStyle = MAGENTA; ctx.fillRect(-15, -6, 10, 6); ctx.fillRect(5, -6, 10, 6);
-        } else {                   // Vega
+        } else if (portraitReady('iris')) {      // Iris's portrait, in a cyan frame with a ring of light that turns the other way
+            var RI = 84;
+            ctx.translate(0, -8); ctx.shadowColor = CYAN; ctx.shadowBlur = 26; ctx.beginPath(); ctx.arc(0, 0, RI, 0, Math.PI * 2); ctx.fillStyle = '#000000'; ctx.fill(); ctx.shadowBlur = 0;
+            ctx.save(); ctx.clip(); ctx.drawImage(PORTRAIT.iris, -RI, -RI, RI * 2, RI * 2); ctx.restore();
+            ctx.strokeStyle = CYAN; ctx.lineWidth = 3; ctx.shadowColor = CYAN; ctx.shadowBlur = 12; ctx.beginPath(); ctx.arc(0, 0, RI + 5, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = GOLD; for (var q = 0; q < 6; q++) { var qa = -t * 0.6 + q * Math.PI / 3; ctx.fillRect(Math.cos(qa) * (RI + 5) - 3, Math.sin(qa) * (RI + 5) - 3, 6, 6); }
+        } else {                   // Iris, before her portrait has loaded
             ctx.scale(3.4, 3.4); ctx.translate(-this.hero.x, -this.hero.y + 2); this.hero.moving = false; this.drawHero(ctx);
         }
         ctx.restore(); ctx.shadowBlur = 0;
-        text(ctx, p === 1 ? 'LUMEN' : (p === 2 ? 'NUL' : 'VEGA'), W / 2, 300, 28, p === 2 ? MAGENTA : CYAN, 'center', true);
+        text(ctx, p === 1 ? 'LUMEN' : (p === 2 ? 'NUL' : 'IRIS'), W / 2, 300, 28, p === 2 ? MAGENTA : CYAN, 'center', true);
         wrap(ctx, tr('s' + p), W / 2, 346, 330, 15, '#ffffff');
         text(ctx, p + '/3 · ' + tr('skip'), W / 2, 560, 13, '#b0b0c0');
     };
@@ -1345,7 +1362,7 @@
         var i, a;
         for (i = 0; i < this.smoke.length; i++) { var s = this.smoke[i]; ctx.globalAlpha = s.life / s.max * 0.35; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fillStyle = '#8a8fa8'; ctx.fill(); }
         ctx.strokeStyle = '#ffffff'; ctx.shadowColor = CYAN; ctx.shadowBlur = 8;
-        for (i = 0; i < this.cuts.length; i++) {          // the mark Vega's blade leaves across an enemy
+        for (i = 0; i < this.cuts.length; i++) {          // the mark Iris's blade leaves across an enemy
             var c = this.cuts[i]; a = c.life / c.max; var len = c.r * (1.5 - a * 0.5);
             ctx.globalAlpha = a; ctx.lineWidth = 3 * a + 0.5; ctx.beginPath(); ctx.moveTo(c.x - Math.cos(c.a) * len, c.y - Math.sin(c.a) * len); ctx.lineTo(c.x + Math.cos(c.a) * len, c.y + Math.sin(c.a) * len); ctx.stroke();
         }
@@ -1404,7 +1421,7 @@
         text(ctx, s, x, y + 1, size, color);
     };
     //  While Nul is on the field it eats the colour of the city: strong when it arrives, then a lasting grey.
-    //  Nul itself is drawn again on top, so its magenta is the only colour left on the board besides Vega.
+    //  Nul itself is drawn again on top, so its magenta is the only colour left on the board besides Iris.
     Game.prototype.drawGrey = function (ctx) {
         var nul = null;
         for (var i = 0; i < this.enemies.length; i++) { if (this.enemies[i].kind === 'nul' && !this.enemies[i].dead) { nul = this.enemies[i]; } }
@@ -1515,7 +1532,7 @@
             if (pq < 1) { ctx.globalAlpha = 0.32 * (1 - pq); roundRect(ctx, b.x, b.y, b.w, b.h, 8); ctx.fillStyle = self.press.bad ? MAGENTA : '#ffffff'; ctx.fill(); }
             ctx.restore();
         });
-        //  Vega's power: one meter over her three skills, with a notch at each price. What a skill just spent fades in white.
+        //  Iris's power: one meter over her three skills, with a notch at each price. What a skill just spent fades in white.
         var pw = this.hero.power / HERO.max, py = FIELD_B + 59.5, pt = this.time, pq2;
         ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(116, py, 206, 3);
         if (this.pGhost && (pq2 = (pt - this.pGhost.at) / 0.6) < 1 && this.pGhost.from / HERO.max > pw) { ctx.globalAlpha = 1 - pq2; ctx.fillStyle = '#ffffff'; ctx.fillRect(116 + 206 * pw, py - 1, 206 * (this.pGhost.from / HERO.max - pw), 5); ctx.globalAlpha = 1; }
