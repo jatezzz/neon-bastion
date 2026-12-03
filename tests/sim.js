@@ -23,12 +23,13 @@ function bot(seed, level, skill) {
             else if (skill === 'good') { for (var i = 0; i < g.towers.length; i++) { var t = g.towers[i]; if (t.lvl < 3 && g.energy >= g.upCost(t)) { g.act({ a: 'u', c: t.c, r: t.r }); break; } } }
             if (!g.wave && built >= 2 && skill === 'good') { g.act({ a: 'n' }); }
         }
+        if (g.offer && process.env.CHOICE) { g.act({ a: 'o', u: process.env.CHOICE }); }      // CHOICE=yes|no answers Nul's offer at once
         g.update(STEP); steps++;
         if (!waves[g.waveNo]) { waves[g.waveNo] = g.lives; }
     }
-    var out = { won: g.won, score: g.score, wave: g.waveNo, lives: g.lives, min: Math.round(g.battle / 6) / 10, inputs: g.inputs.length };
+    var out = { won: g.won, ending: g.ending, score: g.score, wave: g.waveNo, lives: g.lives, min: Math.round(g.battle / 6) / 10, inputs: g.inputs.length };
     var g2 = new B.Game(null, seed), rep = g2.replay(level, g.inputs);
-    out.replay = rep.score === g.score && rep.won === g.won ? 'same' : 'DIFFERENT ' + rep.score;
+    out.replay = rep.score === g.score && rep.won === g.won && rep.ending === g.ending ? 'same' : 'DIFFERENT ' + rep.score;
     return out;
 }
 var HERO = process.env.NOHERO ? 0 : 1;

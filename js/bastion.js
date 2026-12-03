@@ -14,7 +14,7 @@
     var W = 400, H = 640, TOP = 44, BAR = 104, FIELD_B = H - BAR;
     var STEP = 1 / 120;
     var CELL = 40, COLS = 10, ROWS = 12, GY = TOP + 6;        // 10 x 12 cells of 40 px under the HUD
-    var TOTAL_WAVES = 12, BREAK = 6, FIRST_WAIT = 25;
+    var TOTAL_WAVES = 12, BREAK = 6, FIRST_WAIT = 25, OFFER_FOR = 20;      // Nul's offer before the last sector waits up to 20 s
     //  Iris, the hero: goes where you tap on the path, cuts what is near and has one big blast (Nova) on a cooldown.
     var HERO = { speed: 130, range: 46, dmg: 16, rate: 0.4, grow: 0.12, novaR: 82, novaDmg: 90, stun: 1.3,
                  //  One power meter for her three skills: it fills by itself, and every skill has a clear price.
@@ -52,10 +52,10 @@
     var CYAN = '#00f0ff', MAGENTA = '#ff00c8', GOLD = '#ffdc3c', GREEN = '#00ff9c';
     var FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 
-    var VERSION = 'v0.7';
+    var VERSION = 'v0.8';
     //  Story portraits (painted art). Only the story cards use them; if one has not loaded, the card draws its old symbol.
     var PORTRAIT = {};
-    if (typeof Image !== 'undefined') { ['nul', 'iris'].forEach(function (k) { PORTRAIT[k] = new Image(); PORTRAIT[k].src = 'img/' + k + '.webp?v=0.7'; }); }
+    if (typeof Image !== 'undefined') { ['nul', 'iris'].forEach(function (k) { PORTRAIT[k] = new Image(); PORTRAIT[k].src = 'img/' + k + '.webp?v=0.8'; }); }
     function portraitReady(k) { var im = PORTRAIT[k]; return !!(im && im.complete && im.naturalWidth); }
     var HUD_E = { x: 30, y: 33 };          // where the energy counter is: rewards fly there
     var I = window.NeonI18n, D = window.NeonDaily;
@@ -77,6 +77,9 @@
               n4: 'Nul: «¿Ves? Nadie gritó. Olvidar no duele.»', n5: 'Nul: «Ahí vivía una despedida. Ya no pesa.»', n6: 'Nul: «Gracias por dejarme pasar, centinela.»',
               n7: 'Nul: «Me llevé ese invierno. Era muy largo.»', n8: 'Nul: «Disculpa. Sé que esa era tuya.»', n9: 'Nul: «Cada luz que apago descansa.»', n10: 'Nul: «Un recuerdo menos que cargar. De nada.»',
               nWin: 'Nul: «Entonces recuerden… también por mí.»', nLose: 'Nul: «Listo. Ya nadie sufre. Ni siquiera tú.»',
+              vWin: 'Iris: «Lo haremos, Nul. También por ti.»', b12b: 'Nul: «Como quieras. Lo haré despacio.»',
+              oYes: 'Aceptar', oNo: 'Rechazar', oHint: 'Si no eliges en {s} s, Iris rechaza', oAsk: '¿Qué responde Iris?',
+              nRest: 'Nul: «Gracias, Iris. Descansa. Yo me quedo con eso.»', vRest: 'Iris: «…¿Por qué estaba peleando?»', rest: 'Iris descansa',
               v1: 'Iris: «Mientras yo siga en pie, Lumen recuerda.»', g1: 'Toca una casilla junto al camino',
               g2: 'Toca otra vez para construir', g3: 'Llama la primera oleada', g4: 'Toca una torre para mejorarla', daily: 'Reto del día #{n} · {date}',
               start: 'Toca para empezar en {l}', paused: 'Pausa', resume: 'Toca para seguir', giveUp: 'Rendirse', leak: '-{n}', sub: 'Salva los 12 sectores de Lumen.' },
@@ -96,6 +99,9 @@
               n4: 'Nul: "See? Nobody screamed. Forgetting doesn\'t hurt."', n5: 'Nul: "A goodbye lived there. It weighs nothing now."', n6: 'Nul: "Thank you for letting me through, sentinel."',
               n7: 'Nul: "I took that winter. It was too long."', n8: 'Nul: "Forgive me. I know that one was yours."', n9: 'Nul: "Every light I switch off gets to rest."', n10: 'Nul: "One memory less to carry. You are welcome."',
               nWin: 'Nul: "Then remember... for me too."', nLose: 'Nul: "Done. Nobody suffers now. Not even you."',
+              vWin: 'Iris: "We will, Nul. For you too."', b12b: 'Nul: "As you wish. I will go gently."',
+              oYes: 'Accept', oNo: 'Refuse', oHint: 'No choice in {s} s and Iris refuses', oAsk: 'What does Iris answer?',
+              nRest: 'Nul: "Thank you, Iris. Rest. I will keep it for you."', vRest: 'Iris: "...What was I fighting for?"', rest: 'Iris rests',
               v1: 'Iris: "While I stand, Lumen remembers."', g1: 'Tap a cell next to the path',
               g2: 'Tap again to build', g3: 'Call the first wave', g4: 'Tap a tower to upgrade it', daily: 'Daily challenge #{n} · {date}',
               start: 'Tap to start on {l}', paused: 'Paused', resume: 'Tap to continue', giveUp: 'Give up', leak: '-{n}', sub: 'Save the 12 sectors of Lumen.' }
@@ -233,6 +239,7 @@
         this.waveNo = 0; this.wave = null; this.count = FIRST_WAIT;      // seconds until the next wave starts by itself
         this.stats = { kills: 0, built: 0, crystals: 0, lost: 0, upgrades: 0 };
         this.dealtBy = { pulse: 0, cannon: 0, frost: 0, arc: 0 }; this.read = null;      // what Nul learns about you
+        this.offer = null; this.choice = null; this.ending = null;      // Nul's offer before sector 12, and how the run ended
         this.nextId = 1;
         this.sel = null; this.ghost = null;
         this.beams = []; this.rings = []; this.bolts = []; this.particles = []; this.texts = []; this.deaths = []; this.say = null;
@@ -308,6 +315,7 @@
         if (a.a === 'p') { return this.push(); }
         if (a.a === 'g') { return this.detour(); }
         if (a.a === 'm') { var tm = this.grid[a.c + ',' + a.r]; if (!tm) { return false; } tm.mode = (tm.mode + 1) % MODES.length; tm.aimAt = this.time; this.texts.push({ x: tm.x, y: tm.y - 26, text: '◎ ' + tr(MODES[tm.mode]), life: 0.9, max: 0.9, color: TOWERS[tm.kind].color, small: true }); return true; }
+        if (a.a === 'o') { if (!this.offer) { return false; } if (a.u === 'yes') { this.accept(); } else { this.refuse(); } return true; }
         if (a.a === 'x') { this.log('surrender'); this.finish(false); return true; }
         return false;
     };
@@ -323,7 +331,7 @@
             }
             this.update(STEP); n++;
         }
-        return { state: this.state, won: !!this.won, score: this.score, battle_s: Math.round(this.battle), tick: this.tick, wave: this.waveNo, lives: this.lives };
+        return { state: this.state, won: !!this.won, ending: this.ending, score: this.score, battle_s: Math.round(this.battle), tick: this.tick, wave: this.waveNo, lives: this.lives };
     };
 
     Game.prototype.heroTo = function (x, y) {
@@ -480,6 +488,7 @@
         return true;
     };
     Game.prototype.startWave = function () {
+        if (this.offer) { this.refuse(); }
         this.waveNo += 1; this.count = 0;
         var w = this.plan.waves[this.waveNo - 1];
         this.wave = { t: 0, i: 0, list: w.list, boss: w.boss };
@@ -490,9 +499,35 @@
         if (w.boss) { this.say = { line: tr('b' + this.waveNo), life: 4.5, color: MAGENTA }; this.sound.tone(110, 0.7, 'sawtooth', 0.08, 55); }
         else { this.sound.tone(330, 0.12, 'square', 0.05, 440); }
         if (this.waveNo === 1) { this.say = { line: tr('v1'), life: 3.5, color: CYAN }; }
-        if (w.boss) { this.say.keep = true; if (this.waveNo >= TOTAL_WAVES) { this.sayQ = [{ line: tr('v12'), life: 4, color: CYAN, keep: true }]; } }
+        if (w.boss) { this.say.keep = true; }
+        if (w.boss && this.waveNo >= TOTAL_WAVES) { this.say = { line: tr('b12b'), life: 3.5, color: MAGENTA, keep: true }; this.sayQ = []; }
         if (this.waveNo >= READ_FROM) { this.readYou(); }
         if (this.guide && this.guide.step === 'wave') { this.guide = { step: 'hero', t: 7 }; }
+    };
+    //  Before sector 12 Nul offers to erase Iris's loneliness. Accept: he leaves, and so does what she fought for (the rest ending).
+    //  Refuse (or let the time run out, or call the wave): the last sector, as always.
+    Game.prototype.openOffer = function () {
+        this.offer = { t: 0 }; this.log('offer');
+        this.say = { line: tr('b12'), life: OFFER_FOR, color: MAGENTA, keep: true }; this.sayQ = [];
+        this.sound.tone(784, 0.5, 'sine', 0.04); this.sound.tone(523, 0.9, 'sine', 0.035);
+    };
+    Game.prototype.refuse = function () {
+        this.offer = null; this.choice = 'no'; this.log('choice', { v: 'no' });
+        this.say = { line: tr('v12'), life: 3.2, color: CYAN, keep: true };
+        this.rings.push({ x: this.hero.x, y: this.hero.y, r0: 8, r1: 120, life: 0.6, max: 0.6, color: CYAN });
+        this.sound.tone(440, 0.15, 'square', 0.05, 660);
+    };
+    Game.prototype.accept = function () {
+        this.offer = null; this.choice = 'yes'; this.log('choice', { v: 'yes' });
+        this.won = false; this.ending = 'rest'; this.stats.crystals = this.waveNo;
+        this.score += this.lives * 20; this.score = Math.round(this.score * LEVELS[this.level].mult);
+        this.log('rest', { wave: this.waveNo, level: this.level });
+        this.texts.push({ x: W / 2, y: (TOP + FIELD_B) / 2, text: tr('rest'), life: 4.6, max: 4.6, big: true, color: '#c9b8ff' });
+        this.say = { line: tr('nRest'), life: 2.4, color: MAGENTA, keep: true }; this.sayQ = [{ line: tr('vRest'), life: 2.4, color: CYAN, keep: true }];
+        this.restAt = this.time; this.count = 0;
+        [523, 440, 349].forEach(function (f, i) { var s = this; setTimeout(function () { s.sound.tone(f, 0.5, 'sine', 0.05); }, i * 260); }, this);
+        this.state = 'ending'; this.endFor = 4.8; this.sel = null; this.ghost = null;
+        this.announce();
     };
     //  Nul reads you: the tower kind with the most damage so far does 40 % less to this wave (ties go to the cheaper kind).
     Game.prototype.readYou = function () {
@@ -684,7 +719,11 @@
                 this.wave = null;
                 if (this.waveNo >= TOTAL_WAVES) { this.finish(true); return; }
                 this.count = BREAK;
+                if (this.waveNo === TOTAL_WAVES - 1) { this.openOffer(); }
             }
+        } else if (this.offer) {          // the countdown waits while Iris thinks; after OFFER_FOR seconds she refuses
+            this.offer.t += dt;
+            if (this.offer.t >= OFFER_FOR) { this.refuse(); }
         } else if (this.count > 0) {
             this.count -= dt;
             if (this.count <= 0) { this.startWave(); }
@@ -763,6 +802,8 @@
         this.log(won ? 'win' : 'lose', { wave: this.waveNo, level: this.level });
         this.texts.push({ x: W / 2, y: (TOP + FIELD_B) / 2, text: tr(won ? 'win' : 'lose'), life: 2.8, max: 2.8, big: true, color: won ? GREEN : MAGENTA });
         this.say = { line: tr(won ? 'nWin' : 'nLose'), life: 2.8, color: MAGENTA, keep: true }; this.sayQ = [];
+        this.ending = won ? 'win' : 'lose';
+        if (won) { this.say.life = 2.2; this.sayQ = [{ line: tr('vWin'), life: 2.2, color: CYAN, keep: true }]; this.endFor = 4.4; }
         this.impact(6, 0.4, won ? GREEN : MAGENTA, [60, 40, 60]);
         var core = this.plan.core;
         this.burst(cx(core.c), cy(core.r), won ? GREEN : MAGENTA, 60);
@@ -773,7 +814,7 @@
         }
         if (won) { [523, 659, 784, 1047].forEach(function (f, i) { var s = this; setTimeout(function () { s.sound.tone(f, 0.18, 'square', 0.07); }, i * 120); }, this); }
         else { this.sound.tone(300, 0.6, 'sawtooth', 0.08, 60); }
-        this.state = 'ending'; this.endFor = 2.8; this.sel = null; this.ghost = null;
+        this.state = 'ending'; this.endFor = won ? 4.4 : 2.8; this.sel = null; this.ghost = null;
         this.announce();
     };
     Game.prototype.gameOver = function () {
@@ -816,6 +857,25 @@
     function overlayShown() { var o = document.getElementById('gameover'); return !!(o && !o.hidden); }
     function inside(b, x, y) { return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; }
 
+    Game.prototype.offerButtons = function () {
+        var y = (TOP + FIELD_B) / 2 + 20;
+        return [{ id: 'yes', x: 46, y: y, w: 140, h: 46 }, { id: 'no', x: W - 186, y: y, w: 140, h: 46 }];
+    };
+    Game.prototype.drawOffer = function (ctx) {
+        if (!this.offer || this.state !== 'play' || this.paused) { return; }
+        var y0 = (TOP + FIELD_B) / 2 - 40, k = Math.min(1, this.offer.t / 0.6);
+        ctx.globalAlpha = 0.55 * k; ctx.fillStyle = '#06081a'; ctx.fillRect(0, y0 - 40, W, 170); ctx.globalAlpha = k;
+        text(ctx, tr('oAsk'), W / 2, y0, 18, '#ffffff', 'center', true);
+        var bs = this.offerButtons(), pulse = 0.5 + 0.5 * Math.sin(this.time * 4);
+        for (var i = 0; i < bs.length; i++) {
+            var b = bs[i], col = b.id === 'yes' ? MAGENTA : CYAN;
+            roundRect(ctx, b.x, b.y, b.w, b.h, 10); ctx.fillStyle = b.id === 'no' ? 'rgba(0,240,255,' + (0.14 + 0.08 * pulse) + ')' : 'rgba(255,0,200,0.10)'; ctx.fill();
+            ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.shadowColor = col; ctx.shadowBlur = 10; ctx.stroke(); ctx.shadowBlur = 0;
+            text(ctx, tr(b.id === 'yes' ? 'oYes' : 'oNo'), b.x + b.w / 2, b.y + b.h / 2, 17, col, 'center', true);
+        }
+        text(ctx, tr('oHint', { s: Math.max(0, Math.ceil(OFFER_FOR - this.offer.t)) }), W / 2, bs[0].y + 70, 11.5, '#b0b0c0');
+        ctx.globalAlpha = 1;
+    };
     Game.prototype.levelButtons = function () {
         return LEVEL_KEYS.map(function (k, i) { return { key: k, x: 40 + i * 110, y: 420, w: 100, h: 40 }; });
     };
@@ -862,6 +922,11 @@
         if (this.paused) {
             if (inside({ x: 130, y: 400, w: 140, h: 40 }, x, y)) { this.act({ a: 'x' }); this.paused = false; this.announce(); return; }
             this.requestPause(false); return;
+        }
+        if (this.offer && y < FIELD_B) {          // Nul's offer: Accept or Refuse; a tap elsewhere on the field does nothing
+            var ob = this.offerButtons();
+            for (var oi = 0; oi < ob.length; oi++) { if (inside(ob[oi], x, y)) { this.act({ a: 'o', u: ob[oi].id }); } }
+            return;
         }
         if (y >= FIELD_B) {
             var bs = this.barButtons();
@@ -912,6 +977,7 @@
             return;
         }
         if (this.state !== 'play' || this.paused) { return; }
+        if (this.offer && (code === 65 || code === 82)) { this.act({ a: 'o', u: code === 65 ? 'yes' : 'no' }); return; }      // A accept, R refuse
         if (code >= 49 && code <= 52) { this.setKind(ORDER[code - 49]); }
         else if (code === 81) { this.act({ a: 'q' }); }
         else if (code === 87) { this.act({ a: 'p' }); }
@@ -1423,6 +1489,11 @@
     //  While Nul is on the field it eats the colour of the city: strong when it arrives, then a lasting grey.
     //  Nul itself is drawn again on top, so its magenta is the only colour left on the board besides Iris.
     Game.prototype.drawGrey = function (ctx) {
+        if (this.ending === 'rest') {          // Iris rests: Lumen loses its colour, slowly
+            var rk = Math.min(0.92, (this.time - this.restAt) / 2.5);
+            ctx.save(); ctx.globalCompositeOperation = 'saturation'; ctx.globalAlpha = rk; ctx.fillStyle = '#808080';
+            ctx.fillRect(-12, TOP - 12, W + 24, FIELD_B - TOP + 24); ctx.restore(); this.greyOn = false; return;
+        }
         var nul = null;
         for (var i = 0; i < this.enemies.length; i++) { if (this.enemies[i].kind === 'nul' && !this.enemies[i].dead) { nul = this.enemies[i]; } }
         this.greyOn = !!nul;
@@ -1626,6 +1697,7 @@
             if (this.say) { ctx.globalAlpha = Math.min(1, this.say.life * 2); this.plate(ctx, this.say.line, W / 2, TOP + 26, 12.5, this.say.color); ctx.globalAlpha = 1; }
             this.drawIntro(ctx);
             this.drawGuide(ctx);
+            this.drawOffer(ctx);
         }
         ctx.restore();
         if (this.state === 'play' && this.lives <= this.maxLives * 0.35) {          // few lives left: the edges of the field pulse

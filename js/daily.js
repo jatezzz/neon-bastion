@@ -184,15 +184,15 @@
     }
 
     //  A trophy for a win, an explosion for a loss (wall = 1 when the player won).
-    function wallRow(won) {
-        return won ? '🏆' : '💥';
+    function wallRow(won, rest) {          // a moon when Iris accepted Nul's offer and rested
+        return rest ? '🌙' : (won ? '🏆' : '💥');
     }
     function shareText(result, summary) {
         var lines = [
             I.t('share.head', { n: challengeNumber(), date: I.shortDate(today()) }),
-            '⚔️ ' + I.t(result.wall ? 'share.line.win' : 'share.line.lose', { s: I.number(result.score), w: result.time, d: result.levelName }) +
+            '⚔️ ' + I.t(result.rest ? 'share.line.rest' : (result.wall ? 'share.line.win' : 'share.line.lose'), { s: I.number(result.score), w: result.time, d: result.levelName }) +
                 (summary.streak > 1 ? ' · 🔥 ' + I.t('share.streak', { n: summary.streak }) : ''),
-            wallRow(result.wall)
+            wallRow(result.wall, result.rest)
         ];
         var o = outcome(result.score);
         if (o) {
@@ -374,7 +374,7 @@
     function onGameOver(game) {
         //  wall = 1 for a win, bricks = enemy units destroyed, maxCombo = crystals held at the end, powers = units built.
         var result = { score: game.score, wall: game.won ? 1 : 0, bricks: game.stats.kills, maxCombo: game.stats.crystals,
-                       powers: game.stats.built, time: game.clock(), level: game.level, levelName: I.t('level.' + game.level) };
+                       powers: game.stats.built, time: game.clock(), level: game.level, levelName: I.t('level.' + game.level), rest: game.ending === 'rest' };
         var summary = recordRun(result);
         var o = outcome(result.score);
         //  One of three lines per outcome, picked by the score so the same result always reads the same.
@@ -399,8 +399,8 @@
         el('goOutcome').hidden = !o; el('goJoke').hidden = !o;
         el('goOutcome').textContent = headline; el('goJoke').textContent = joke;
         el('goScore').textContent = I.number(result.score);
-        el('goMeta').textContent = I.t(result.wall ? 'over.meta' : 'over.meta.plain', { w: result.time, k: result.bricks, c: result.powers });
-        el('goRow').textContent = wallRow(result.wall);
+        el('goMeta').textContent = I.t(result.rest ? 'over.meta.rest' : (result.wall ? 'over.meta' : 'over.meta.plain'), { w: result.time, k: result.bricks, c: result.powers });
+        el('goRow').textContent = wallRow(result.wall, result.rest);
         el('goBest').textContent = (summary.isBest ? I.t('over.newbest') : I.t('over.best', { best: I.number(summary.best) })) +
             ' · 🔥 ' + I.t(summary.streak === 1 ? 'over.streak.one' : 'over.streak.many', { n: summary.streak });
         el('goFallback').hidden = true;

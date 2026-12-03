@@ -1,6 +1,6 @@
 # Neon Bastion
 
-**Tower defense para el teléfono, en desarrollo (v0.7).** Juego de navegador en JavaScript puro, sin frameworks ni paso
+**Tower defense para el teléfono, en desarrollo (v0.8).** Juego de navegador en JavaScript puro, sin frameworks ni paso
 de compilación. Parte de la familia Neon de [games.johnandrestrujillo.com](https://games.johnandrestrujillo.com/play).
 
 - **Probar:** https://jatezzz.github.io/neon-bastion/
@@ -20,6 +20,7 @@ Tú eres Iris, la última centinela: levantas balizas, corres a donde haga falta
 - Toca el camino para mandar a Iris. Con su barra de poder usa Empuje (3 casillas atrás), Nova (golpe en área) y Desvío (6 casillas atrás por 5 s).
 - Desde el sector 9, Nul te lee: los Borrados resisten un 40 % a la torre que más daño hizo. Empuje y Desvío lo
   confunden, así que a quien mueve Iris se le olvida esa defensa.
+- Antes del sector 12, Nul le ofrece a Iris borrar su soledad. **Aceptar** termina la partida en el final «Iris descansa» (sin la batalla final, con menos puntos); **Rechazar**, o dejar pasar 20 s, lleva al último sector y al final de siempre. La elección queda grabada como una acción más, así que la repetición da el mismo resultado.
 - Cada día hay un camino nuevo, igual para todos.
 
 *English: a tower defense for the phone, work in progress. Plain JavaScript, no build step.*
