@@ -32,6 +32,9 @@
     //  Nul reads you: from sector 9 its Erased take 40 % less from the kind of tower that has done the most damage so far.
     //  Iris breaks the read by improvising: whoever her Push or Detour moves forgets it.
     var READ_FROM = 9, READ_RES = 0.6;
+    //  The saga (LORE.md v0.3): each sector keeps one kind of memory, and the first life lost there gets Nul's line for it
+    //  (n1..n11). Sector 12, the Threshold, has none: there Nul makes its offer. Drawing only.
+    var SECTOR_LINE = [1, 2, 3, 7, 5, 4, 8, 6, 9, 10, 11, 0];
     var LVL_DMG = [1, 1.6, 2.4], LVL_RANGE = [1, 1.08, 1.16], MAX_LVL = 3, SELL = 0.6;
     var ENEMIES = {
         grunt:  { hp: 34,   speed: 38, armor: 0, reward: 3,  r: 9,  cost: 3, gap: 0.42, lives: 1 },
@@ -52,7 +55,7 @@
     var CYAN = '#00f0ff', MAGENTA = '#ff00c8', GOLD = '#ffdc3c', GREEN = '#00ff9c';
     var FONT = '"Trebuchet MS", "Segoe UI", system-ui, sans-serif';
 
-    var VERSION = 'v0.9';
+    var VERSION = 'v1.0';
     //  Story portraits (painted art). Only the story cards use them; if one has not loaded, the card draws its old symbol.
     var PORTRAIT = {};
     if (typeof Image !== 'undefined') { ['nul', 'iris'].forEach(function (k) { PORTRAIT[k] = new Image(); PORTRAIT[k].src = 'img/' + k + '.webp?v=0.9'; }); }
@@ -80,6 +83,11 @@
               vWin: 'Iris: «Lo haremos, Nul. También por ti.»', b12b: 'Nul: «Como quieras. Lo haré despacio.»',
               oYes: 'Aceptar', oNo: 'Rechazar', oHint: 'Si no eliges en {s} s, Iris rechaza', oAsk: '¿Qué responde Iris?',
               nRest: 'Nul: «Gracias, Iris. Descansa. Yo me quedo con eso.»', vRest: 'Iris: «…¿Por qué estaba peleando?»', rest: 'Iris descansa',
+              sec1: 'Los Cumpleaños', sec2: 'La Calle Larga', sec3: 'Las Canciones', sec4: 'Los Inviernos', sec5: 'Las Despedidas', sec6: 'Las Primeras Veces',
+              sec7: 'Los Nombres', sec8: 'La Escuela de Centinelas', sec9: 'Los Espejos', sec10: 'Las Cartas', sec11: 'Las Casas', sec12: 'El Umbral',
+              boss4: '⚠ EL ECO DEL INVIERNO', boss8: '⚠ EL ECO DE ÁMBAR', subOf: '{s} · {t}',
+              v4k: 'Iris: «Era un invierno de todos. Que vuelva.»', v8k: 'Iris: «Ámbar me enseñó esto. Ahora lo recuerdo yo.»', memBack: '✦ Vuelve un recuerdo',
+              n11: 'Nul: «Todas las casas se parecen cuando nadie las recuerda.»', nAgain: 'Nul: «Otra vez aquí. No te acuerdas de mí, ¿verdad? Yo sí.»',
               v1: 'Iris: «Mientras yo siga en pie, Lumen recuerda.»', g1: 'Toca una casilla junto al camino',
               g2: 'Toca otra vez para construir', g3: 'Llama la primera oleada', g4: 'Toca una torre para mejorarla', daily: 'Reto del día #{n} · {date}',
               start: 'Toca para empezar en {l}', paused: 'Pausa', resume: 'Toca para seguir', giveUp: 'Rendirse', leak: '-{n}', sub: 'Salva los 12 sectores de Lumen.' },
@@ -102,6 +110,11 @@
               vWin: 'Iris: "We will, Nul. For you too."', b12b: 'Nul: "As you wish. I will go gently."',
               oYes: 'Accept', oNo: 'Refuse', oHint: 'No choice in {s} s and Iris refuses', oAsk: 'What does Iris answer?',
               nRest: 'Nul: "Thank you, Iris. Rest. I will keep it for you."', vRest: 'Iris: "...What was I fighting for?"', rest: 'Iris rests',
+              sec1: 'The Birthdays', sec2: 'The Long Street', sec3: 'The Songs', sec4: 'The Winters', sec5: 'The Goodbyes', sec6: 'The First Times',
+              sec7: 'The Names', sec8: 'The Sentinel School', sec9: 'The Mirrors', sec10: 'The Letters', sec11: 'The Houses', sec12: 'The Threshold',
+              boss4: '⚠ THE ECHO OF WINTER', boss8: '⚠ THE ECHO OF AMBER', subOf: '{s} · {t}',
+              v4k: 'Iris: "That winter was everyone\'s. Let it come back."', v8k: 'Iris: "Amber taught me this. Now I remember it."', memBack: '✦ A memory comes back',
+              n11: 'Nul: "Every house looks the same when nobody remembers it."', nAgain: 'Nul: "Here again. You don\'t remember me, do you? I do."',
               v1: 'Iris: "While I stand, Lumen remembers."', g1: 'Tap a cell next to the path',
               g2: 'Tap again to build', g3: 'Call the first wave', g4: 'Tap a tower to upgrade it', daily: 'Daily challenge #{n} · {date}',
               start: 'Tap to start on {l}', paused: 'Paused', resume: 'Tap to continue', giveUp: 'Give up', leak: '-{n}', sub: 'Save the 12 sectors of Lumen.' }
@@ -251,7 +264,7 @@
         this.press = null; this.intro = null; this.pGhost = null; this.eDelta = null; this.lDelta = null;
         this.ePop = -9; this.eDeny = -9; this.pDeny = -9; this.lHit = -9; this.coreHit = -9; this.portalAt = -9; this.selAt = -9; this.ghostAt = -9;
         this.seenE = null; this.lastE = null; this.lastL = null; this.seenS = 0;
-        this.sayQ = []; this.leakN = 0; this.nulSaid = -9; this.nulAt = -9;      // Nul's voice and entrance (drawing only)
+        this.sayQ = []; this.leakN = 0; this.nulSaid = -9; this.nulAt = -9; this.secSaid = 0;      // Nul's voice and entrance (drawing only)
         this.gate = null;
         this.endFor = 0; this.reported = -1;
         this.guide = null;
@@ -267,6 +280,8 @@
         if (D) { D.onRunStart(); }
         this.log('run', { level: this.level });
         this.state = 'play';
+        if (this.metBefore || this.runsHere > 0) { this.say = { line: tr('nAgain'), life: 3.6, color: MAGENTA, keep: true }; }
+        this.runsHere = (this.runsHere || 0) + 1;
         var guided = false;
         try { guided = window.localStorage.getItem('nb.guided') === '1'; } catch (err) { /* no storage */ }
         if (!guided) { this.guide = { step: 'cell', cell: this.bestCell() }; }
@@ -276,6 +291,7 @@
     Game.prototype.begin = function () {
         var seen = false;
         try { seen = window.localStorage.getItem('nb.story') === '1'; } catch (err) { /* no storage */ }
+        this.metBefore = seen;
         if (seen) { this.startRun(); } else { this.state = 'story'; this.page = 1; this.announce(); }
     };
     Game.prototype.storySeen = function () { try { window.localStorage.setItem('nb.story', '1'); } catch (err) { /* no storage */ } };
@@ -494,7 +510,8 @@
         this.wave = { t: 0, i: 0, list: w.list, boss: w.boss };
         this.log('wave', { n: this.waveNo, boss: w.boss });
         this.portalAt = this.time;
-        this.intro = { line: tr('sector', { n: this.waveNo }), sub: w.boss ? tr(this.waveNo >= TOTAL_WAVES ? 'nulIn' : 'bossIn') : tr('foes', { n: w.list.length }), boss: !!w.boss, life: 1.7, max: 1.7 };
+        var what = w.boss ? (this.waveNo >= TOTAL_WAVES ? tr('nulIn') : (TEXT.es['boss' + this.waveNo] ? tr('boss' + this.waveNo) : tr('bossIn'))) : tr('foes', { n: w.list.length });
+        this.intro = { line: tr('sector', { n: this.waveNo }), sub: tr('subOf', { s: tr('sec' + this.waveNo), t: what }), boss: !!w.boss, life: 1.9, max: 1.9 };
         if (w.boss) { this.impact(3, 0.3, MAGENTA, [30, 20, 30]); }
         if (w.boss) { this.say = { line: tr('b' + this.waveNo), life: 4.5, color: MAGENTA }; this.sound.tone(110, 0.7, 'sawtooth', 0.08, 55); }
         else { this.sound.tone(330, 0.12, 'square', 0.05, 440); }
@@ -609,7 +626,18 @@
             if (big) { for (var bi = 1; bi <= 5; bi++) { this.later.push({ life: bi * 0.13, x: e.x + (Math.random() - 0.5) * 50, y: e.y + (Math.random() - 0.5) * 50, r: 22 + bi * 4, color: bi % 2 ? MAGENTA : GOLD }); } }
             this.sound.tone(big ? 90 : 220, big ? 0.5 : 0.07, 'sawtooth', 0.04, 60, 'kill');
             if (big) { this.impact(5, 0.35, MAGENTA, [40, 30, 40]); }
+            if (e.kind === 'boss') { this.echoFreed(e); }
         }
+    };
+    //  The Echoes (sectors 4 and 8) are memories so big they took shape inside Nul. When one falls, it comes back. Drawing only.
+    Game.prototype.echoFreed = function (e) {
+        var key = 'v' + this.waveNo + 'k';
+        if (this.texts.length < 40) { this.texts.push({ x: W / 2, y: TOP + 110, text: tr('memBack'), life: 2.2, max: 2.2, color: GOLD }); }
+        for (var gi = 0; gi < 7; gi++) { this.rise(e.x + (Math.random() - 0.5) * 120, e.y + (Math.random() - 0.5) * 60, GOLD, 8); }
+        var s = this.sound; [523, 659, 880].forEach(function (f, i) { setTimeout(function () { s.tone(f, 0.35, 'sine', 0.04); }, 300 + i * 200); });
+        if (!TEXT.es[key]) { return; }
+        var line = { line: tr(key), life: 3.4, color: CYAN };
+        if (this.say && this.say.keep) { this.sayQ.push(line); } else { this.say = line; }
     };
     //  Who to shoot, among the enemies in range: the first (closest to the core), the last, the one with most life,
     //  or the one in the middle of the largest group (most neighbours within a cell).
@@ -755,7 +783,9 @@
                 this.rings.push({ x: cx(kc.c), y: cy(kc.r), r0: 10, r1: 46, life: 0.4, max: 0.4, color: MAGENTA, fill: true });
                 this.sound.tone(180, 0.25, 'sawtooth', 0.07, 70);
                 if (this.lives > 0 && this.time - this.nulSaid > 6 && !(this.say && this.say.keep)) {          // every loss, a calm word from Nul
-                    this.say = { line: tr('n' + (this.leakN % 10 + 1)), life: 3.6, color: MAGENTA }; this.leakN += 1; this.nulSaid = this.time;
+                    var sl = SECTOR_LINE[this.waveNo - 1], nk;
+                    if (sl && this.secSaid !== this.waveNo) { nk = 'n' + sl; this.secSaid = this.waveNo; } else { nk = 'n' + (this.leakN % 10 + 1); this.leakN += 1; }
+                    this.say = { line: tr(nk), life: 3.6, color: MAGENTA }; this.nulSaid = this.time;
                 }
                 if (this.lives <= 0) { this.lives = 0; this.finish(false); return; }
             } else { this.place(e); }
@@ -826,7 +856,7 @@
             D.onGameOver(this); share = D.shareMessage(); last = D.lastResult();
             this.best = D.todayProgress().best; this.streak = D.currentStreak();
         }
-        if (window.NeonSaga) { window.NeonSaga.gameOver(); }          // the saga's last chapter: Iris's last word and the link to the whole saga
+        if (window.NeonSaga) { window.NeonSaga.gameOver(this.ending); }          // the saga's last chapter: Iris's last word and the link to the whole saga
         if (window.PortalSDK && window.PortalSDK.gameOver) {
             var args = [this.score, { level: this.won ? 1 : 0, share: share, outcome: last && last.outcome, headline: last && last.headline, joke: last && last.joke }];
             setTimeout(function () { window.PortalSDK.gameOver.apply(window.PortalSDK, args); }, window.NeonFx ? window.NeonFx.portalDelay() : 0);

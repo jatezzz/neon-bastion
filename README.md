@@ -1,6 +1,6 @@
 # Neon Bastion
 
-**Tower defense para el teléfono, en desarrollo (v0.9).** Juego de navegador en JavaScript puro, sin frameworks ni paso
+**Tower defense para el teléfono, en desarrollo (v1.0).** Juego de navegador en JavaScript puro, sin frameworks ni paso
 de compilación. Parte de la familia Neon de [games.johnandrestrujillo.com](https://games.johnandrestrujillo.com/play).
 
 - **Probar:** https://jatezzz.github.io/neon-bastion/
@@ -17,6 +17,20 @@ Lumen es una ciudad hecha de luz. Todo lo que su gente vivió se guarda en el N�
 borraba los recuerdos que dolían, y cada uno se quedaba en él. Ahora carga con todo el dolor de la ciudad y quiere
 ahorrárselo a todos. Nunca lastima a nadie: solo apaga lo que recuerdan, sector por sector, con mucha cortesía.
 Tú eres Iris, la última centinela: levantas balizas, corres a donde haga falta y salvas los 12 sectores.
+
+Nul no siempre fue así. Hubo un invierno que no terminaba, el Invierno Largo, y la ciudad entera le pidió que se lo
+llevara. También olvidó habérselo pedido: Nul se quedó solo con el dolor de todos. Las otras centinelas fueron
+aceptando el descanso que Nul les ofrecía, una a una; la última fue Ámbar, la maestra de Iris. Y cada amanecer Nul borra
+la noche anterior: por eso hay que volver a defender Lumen cada día, y solo Nul recuerda cómo jugaste ayer.
+
+- **Los 12 sectores** son barrios con nombre: Los Cumpleaños, La Calle Larga, Las Canciones… hasta El Umbral, el último
+  antes del Núcleo.
+- **Los Ecos** son los jefes de los sectores 4 y 8: el Eco del Invierno y el Eco de Ámbar, recuerdos tan grandes que
+  tomaron forma dentro de Nul. Al vencerlos, el recuerdo vuelve a Lumen.
+- **Las balizas** (tus torres): Pulso, la de los latidos; Cañón, la de las campanas; Hielo, la de lo que no quieres que
+  cambie; Arco, la de lo que une.
+- **Los Borrados** (los enemigos): el Borrado común, el Fugaz, la Ceniza y la Losa.
+- Cada final tiene su epílogo.
 
 ## Cómo se juega
 
