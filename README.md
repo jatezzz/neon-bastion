@@ -20,7 +20,7 @@ Tú eres Iris, la última centinela: levantas balizas, corres a donde haga falta
 
 Nul no siempre fue así. Hubo un invierno que no terminaba, el Invierno Largo, y la ciudad entera le pidió que se lo
 llevara. También olvidó habérselo pedido: Nul se quedó solo con el dolor de todos. Las otras centinelas fueron
-aceptando el descanso que Nul les ofrecía, una a una; la última fue Ámbar, la maestra de Iris. Y cada amanecer Nul borra
+aceptando el descanso que Nul les ofrecía, una a una. Y cada amanecer Nul borra
 la noche anterior: por eso hay que volver a defender Lumen cada día, y solo Nul recuerda cómo jugaste ayer.
 
 - **Los 12 sectores** son barrios con nombre: Los Cumpleaños, La Calle Larga, Las Canciones… hasta El Umbral, el último
@@ -51,3 +51,5 @@ La simulación corre a paso fijo de 120 Hz y solo las acciones del jugador la ca
 puede repetir y da el mismo puntaje (`node tests/sim.js`).
 
 Código original de John Andrés Trujillo, con [licencia MIT](LICENSE).
+
+**Licencias:** el código es MIT ([LICENSE](LICENSE)). La historia, los personajes y el arte de La saga de Lumen son CC BY-NC 4.0 ([LICENSE-HISTORIA.md](LICENSE-HISTORIA.md)). Las obras de fans son bienvenidas: [FAN-WORKS.md](FAN-WORKS.md).
